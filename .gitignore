@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.claude/
+laminate_pilot/data/
+laminate_pilot/runs/
+laminate_pilot/logs/
+*.npz
+*.pt
