@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laminate operator, live</title>
+<style>
+  :root{--bg:#0c1016;--card:#141b24;--line:#26313f;--ink:#e6edf3;--dim:#8b9bad;--acc:#4cc2ff;--ok:#3fd07f;--bad:#ff6b6b}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,Segoe UI,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+  header h1{font-size:15px;margin:0 10px 0 0}
+  select,button,input{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit}
+  button{cursor:pointer} button.on{border-color:var(--acc);color:var(--acc)}
+  .pipe{display:flex;gap:4px;padding:6px 12px;flex-wrap:wrap}
+  .step{border:1px solid var(--line);border-radius:6px;padding:3px 9px;color:var(--dim);transition:.15s}
+  .step.lit{background:var(--acc);border-color:var(--acc);color:#04121c;box-shadow:0 0 14px var(--acc)}
+  main{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;padding:0 12px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
+  .card h2{font-size:12px;margin:0 0 6px;color:var(--dim);font-weight:600}
+  canvas{display:block;width:100%}
+  .s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+  @media(max-width:1100px){.s3,.s4,.s5{grid-column:span 6}.s7,.s8,.s12{grid-column:span 12}}
+  @media(max-width:700px){main>div{grid-column:span 12!important}}
+  pre{margin:0;font:12px/1.35 ui-monospace,Consolas,monospace;white-space:pre;overflow-x:auto}
+  .verdict{font-size:18px;font-weight:700}.ok{color:var(--ok)}.bad{color:var(--bad)}.dim{color:var(--dim)}
+  #netsrc{margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Laminate plate and neural operator, live</h1>
+  <button id="play" class="on">Pause</button>
+  <label>Show <select id="mode"><option value="walk">stack changes, moving load</option><option value="search">lightest-stack search</option><option value="families">load families H1-H6</option><option value="manual">manual</option></select></label>
+  <label>Network <select id="variant"><option>V2</option><option>V3</option><option>V1</option><option>V0</option></select></label>
+  <label>Stress <select id="quantity"><option value="0">failure index</option><option value="1">σ1 fibre</option><option value="2">σ2 across</option><option value="3">τ12 shear</option></select></label>
+  <label>Ply <select id="plymode"><option value="critical">most stressed</option><option value="cycle">cycle all</option><option value="pick">pick</option></select></label>
+  <input id="ply" type="number" min="1" max="20" value="1" style="width:60px" aria-label="ply number">
+  <label>Face <select id="face"><option>top</option><option>bottom</option></select></label>
+  <label>Speed <input id="speed" type="range" min="1" max="12" value="4" style="width:90px"></label>
+  <label>Half-stack (outer first) <input id="stack" value="0,45,-45,90,0,90" size="22"></label>
+  <label>Load <select id="load"><option value="patch">patch</option><option value="uniform">uniform</option><option value="H1">H1 x3</option><option value="H3">H3 narrow</option><option value="H4">H4 strip</option><option value="H5">H5 ramp</option><option value="H6">H6 high mode</option></select></label>
+</header>
+<div class="pipe" id="pipe"></div>
+<main>
+  <div class="card s3"><h2>Lay-up through the thickness (click a ply)</h2><canvas id="cStack" height="300"></canvas></div>
+  <div class="card s3"><h2 id="tq">Pressure q (kPa)</h2><canvas id="cQ" height="170"></canvas>
+    <h2 style="margin-top:8px">Calculation</h2><pre id="calc"></pre></div>
+  <div class="card s3"><h2 id="tw">Deflection w, Ritz (mm)</h2><canvas id="cW" height="170"></canvas>
+    <h2 id="ts" style="margin-top:8px">Ply stress</h2><canvas id="cS" height="170"></canvas></div>
+  <div class="card s3"><h2 id="tn">Deflection w, network (mm)</h2><canvas id="cN" height="170"></canvas>
+    <h2 id="te" style="margin-top:8px">Network minus Ritz (mm)</h2><canvas id="cE" height="170"></canvas></div>
+  <div class="card s8"><h2>Network: neurons coloured by their current value, pulses on the strongest connections</h2><div id="netsrc" class="dim"></div><canvas id="cNet" height="380"></canvas></div>
+  <div class="card s4"><h2>Plate surface under load (exaggerated)</h2><canvas id="c3d" height="210"></canvas>
+    <h2 style="margin-top:8px">Design check on all 20 design loads</h2><div id="design"></div></div>
+  <div class="card s3"><h2>Stiffness matrix K (log scale)</h2><canvas id="cK" height="200"></canvas></div>
+  <div class="card s3"><h2>Ritz weights c (12 x 12) and load vector f</h2><canvas id="cC" height="200"></canvas></div>
+  <div class="card s3"><h2>Peak failure index in every ply (bottom to top)</h2><canvas id="cFI" height="200"></canvas></div>
+  <div class="card s3"><h2>Training curve of the loaded network</h2><canvas id="cT" height="200"></canvas></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ANG=[0,45,-45,90], ACOL={0:"#4cc2ff",45:"#ffb454","-45":"#c58bff",90:"#3fd07f"};
+const STEPS=["stack","ξ lamination","D matrix","K assembly","load f = B q","solve K c = f","w field","ply stress","frequency","network"];
+STEPS.forEach(s=>{const d=document.createElement("div");d.className="step";d.textContent=s;$("pipe").appendChild(d)});
+let tick=0,playing=true,data=null,prev=null,blend=1,t0=performance.now(),cands=[],candI=0,busy=false;
+let stack=[0,1,2,3,0,3];
+
+function size(c){const r=window.devicePixelRatio||1,w=c.clientWidth,h=+(c.dataset.h||(c.dataset.h=c.getAttribute("height")));
+  if(c.width!==Math.round(w*r)){c.width=Math.round(w*r);c.height=Math.round(h*r);c.style.height=h+"px"}
+  const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
+const lerp=(a,b,t)=>a+(b-a)*t;
+const mixc=(a,b,t)=>a.map((v,i)=>Math.round(lerp(v,b[i],t)));
+function ramp(stops,t){t=Math.max(0,Math.min(1,t));const x=t*(stops.length-1),i=Math.min(stops.length-2,Math.floor(x));return mixc(stops[i],stops[i+1],x-i)}
+const DIV=[[33,60,181],[76,160,240],[235,240,245],[244,140,90],[178,24,43]];
+const SEQ=[[30,20,70],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+const rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+
+function field(canvas,vals,nx,ny,{signed=true,contours=11,cell=false}={}){
+  const [g,w,h]=size(canvas);
+  let vmax=Math.max(...vals.map(Math.abs))||1e-12, vmin=signed?-vmax:0;
+  const pw=w-62, ph=Math.min(h-6,pw/2);
+  const off=document.createElement("canvas");off.width=cell?nx:129;off.height=cell?ny:65;
+  const og=off.getContext("2d"),img=og.createImageData(off.width,off.height);
+  const at=(i,j)=>vals[i*ny+j];
+  for(let px=0;px<off.width;px++)for(let py=0;py<off.height;py++){
+    let v;
+    if(cell)v=at(px,ny-1-py);
+    else{const x=px/(off.width-1)*(nx-1),y=(1-py/(off.height-1))*(ny-1),i=Math.min(nx-2,x|0),j=Math.min(ny-2,y|0),fx=x-i,fy=y-j;
+      v=lerp(lerp(at(i,j),at(i+1,j),fx),lerp(at(i,j+1),at(i+1,j+1),fx),fy)}
+    const c=ramp(signed?DIV:SEQ,(v-vmin)/(vmax-vmin)),k=4*(py*off.width+px);
+    img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=255}
+  og.putImageData(img,0,0);g.imageSmoothingEnabled=!cell;g.drawImage(off,0,0,pw,ph);
+  if(!cell&&contours){g.strokeStyle="rgba(10,14,20,.65)";g.lineWidth=.8;
+    for(let l=1;l<contours;l++){const lv=lerp(vmin,vmax,l/contours);g.beginPath();
+      for(let i=0;i<nx-1;i++)for(let j=0;j<ny-1;j++){
+        const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],pts=[];
+        for(let e=0;e<4;e++){const a=q[e],b=q[(e+1)%4],va=at(...a),vb=at(...b);
+          if((va<lv)!==(vb<lv)){const t=(lv-va)/(vb-va);pts.push([lerp(a[0],b[0],t)/(nx-1)*pw,(1-lerp(a[1],b[1],t)/(ny-1))*ph])}}
+        for(let k=0;k+1<pts.length;k+=2){g.moveTo(...pts[k]);g.lineTo(...pts[k+1])}}
+      g.stroke()}}
+  for(let y=0;y<ph;y++){g.fillStyle=rgb(ramp(signed?DIV:SEQ,1-y/ph));g.fillRect(pw+6,y,8,1.5)}
+  g.fillStyle="#8b9bad";g.font="11px system-ui";g.fillText(vmax.toPrecision(3),pw+17,10);g.fillText(vmin.toPrecision(3),pw+17,ph-2);
+}
+
+function drawStack(d){
+  const [g,w,h]=size($("cStack")),N=d.angles.length,ph=Math.min(20,(h-20)/N),top=(h-ph*N)/2;
+  const fmax=Math.max(...d.fi_ply)||1;
+  d.angles.forEach((a,k)=>{const y=top+(N-1-k)*ph;
+    g.fillStyle=ACOL[a]+"40";g.fillRect(4,y+1,w-70,ph-2);
+    g.save();g.beginPath();g.rect(4,y+1,w-70,ph-2);g.clip();g.strokeStyle=ACOL[a];g.lineWidth=1;
+    const th=a*Math.PI/180;
+    if(a===0){for(let yy=y+3;yy<y+ph;yy+=4){g.beginPath();g.moveTo(4,yy);g.lineTo(w-66,yy);g.stroke()}}
+    else{const slope=a===90?0:ph/Math.tan(th);for(let x=-ph;x<w;x+=6){g.beginPath();g.moveTo(x+(tick%6),y+ph);g.lineTo(x+(tick%6)+slope,y);g.stroke()}}
+    g.restore();
+    if(k===d.ply){g.strokeStyle="#fff";g.lineWidth=2;g.strokeRect(3,y+1,w-68,ph-2)}
+    g.fillStyle="#e6edf3";g.font="11px system-ui";g.fillText((a>0?"+":"")+a+"°",w-62,y+ph/2+4);
+    g.fillStyle=rgb(ramp(SEQ,d.fi_ply[k]/fmax));g.fillRect(w-22,y+1,18,ph-2)});
+  g.strokeStyle="#8b9bad";g.setLineDash([4,3]);g.beginPath();g.moveTo(0,h/2);g.lineTo(w-66,h/2);g.stroke();g.setLineDash([]);
+  $("cStack").onclick=e=>{const k=N-1-Math.floor((e.offsetY-top)/ph);if(k>=0&&k<N){$("plymode").value="pick";$("ply").value=k+1;request()}};
+}
+
+function drawNet(d,time){
+  const [g,w,h]=size($("cNet")),net=d.net,L=net.layers;
+  const names=L.map((_,i)=>i===0?"input":i===L.length-1?"output":"hidden "+i);
+  const pos=L.map((layer,i)=>{const x=40+i*(w-250)/(L.length-1),n=layer.length,cols=n>32?4:1,rows=Math.ceil(n/cols);
+    return layer.map((_,k)=>{const sp=Math.min(n<10?40:11,(h-50)/rows);return[x+(k%cols)*8-12,(h-sp*(rows-1))/2+Math.floor(k/cols)*sp]})});
+  net.edges.forEach((es,i)=>es.forEach(([a,b,v],k)=>{
+    const p=pos[i][Math.floor(a*pos[i].length/net.sizes[i])],q=pos[i+1][b%pos[i+1].length];if(!p||!q)return;
+    g.strokeStyle=v>0?`rgba(244,140,90,${.07+.22*Math.abs(v)})`:`rgba(76,160,240,${.07+.22*Math.abs(v)})`;
+    g.lineWidth=.5+Math.abs(v);g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();
+    if(k%3===0){const t=((time*.0009*(1+.4*Math.abs(v))+k*.137-i*.2)%1+1)%1;
+      g.fillStyle=v>0?"#ffc29a":"#a8dbff";g.beginPath();g.arc(lerp(p[0],q[0],t),lerp(p[1],q[1],t),1.6,0,7);g.fill()}}));
+  L.forEach((layer,i)=>{layer.forEach((v,k)=>{const[x,y]=pos[i][k],a=Math.abs(v),
+        pulse=.75+.25*Math.sin(time*.008+k*1.7+i);
+      g.fillStyle=rgb(ramp(DIV,(v+1)/2));g.shadowColor=g.fillStyle;g.shadowBlur=a>.55?10*a*pulse:0;
+      g.beginPath();g.arc(x,y,(i===0&&layer.length<10?9:2.6)+1.6*a*pulse,0,7);g.fill();g.shadowBlur=0});
+    g.fillStyle="#8b9bad";g.font="11px system-ui";g.textAlign="center";
+    g.fillText(names[i]+" ("+net.sizes[i]+")",pos[i][0][0]+12,h-6);g.textAlign="left"});
+  if(L[0].length===4){["ξ1","ξ2","ξ3","n/10"].forEach((s,k)=>{g.fillStyle="#e6edf3";g.fillText(s,2,pos[0][k][1]-12)})}
+  const x=w-190;g.fillStyle="#e6edf3";g.font="12px system-ui";
+  const lines=net.variant==="V2"||net.variant==="V3"
+    ?["output = 144×144 correction N","","f = B q   (exact, no learning)","c = 12/h³ L⁻ᵀ(I+N)L⁻¹ f","w = Σ c φ(x) φ(y)"]
+    :net.variant==="V1"?["output = load gains g(s)","","b = V diag(g) U q","w = Σ b t(x,y)"]
+    :["output = 64 branch weights b","","w = Σ b t(x,y) + b0"];
+  lines.forEach((s,i)=>g.fillText(s,x,h/2-40+i*20));
+  $("netsrc").innerHTML=(net.trained?"":'<span class="bad">UNTRAINED: </span>')+net.source;
+}
+
+function draw3d(d,time){
+  const [g,w,h]=size($("c3d")),[nx,ny]=d.grid,vmax=Math.max(...d.w.map(Math.abs))||1;
+  const swing=.5+.08*Math.sin(time*.0006),ca=Math.cos(swing),sa=Math.sin(swing);
+  const P=(i,j)=>{const X=i/(nx-1)-.5,Y=(j/(ny-1)-.5)*.5,z=d.w[i*ny+j]/vmax;
+    const u=X*ca-Y*sa,v=X*sa+Y*ca;return[w/2+u*w*.82,h*.45-v*h*.55+z*h*.2]};
+  for(let j=ny-3;j>=0;j-=2)for(let i=0;i<nx-2;i+=2){
+    const q=[P(i,j),P(i+2,j),P(i+2,j+2),P(i,j+2)];g.beginPath();q.forEach((p,k)=>k?g.lineTo(...p):g.moveTo(...p));g.closePath();
+    g.fillStyle=rgb(ramp(DIV,(d.w[(i+1)*ny+j+1]/vmax+1)/2));g.fill();g.strokeStyle="rgba(12,16,22,.55)";g.lineWidth=.6;g.stroke()}
+}
+
+function matrix(canvas,vals,n,extra){
+  const [g,w,h]=size(canvas),s=Math.min(w,h-(extra?28:0))/n,vmax=Math.max(...vals.map(Math.abs))||1;
+  vals.forEach((v,k)=>{g.fillStyle=rgb(ramp(DIV,(Math.sign(v)*Math.sqrt(Math.abs(v)/vmax)+1)/2));g.fillRect((k%n)*s,Math.floor(k/n)*s,s+.5,s+.5)});
+  if(extra){const bw=w/extra.length;extra.forEach((v,i)=>{g.fillStyle=v>0?"#f48c5a":"#4ca0f0";g.fillRect(i*bw,h-14,bw+.3,-v*12)})}
+}
+
+function bars(d){
+  const [g,w,h]=size($("cFI")),m=Math.max(...d.fi_ply)||1,bw=w/d.fi_ply.length;
+  d.fi_ply.forEach((v,k)=>{g.fillStyle=ACOL[d.angles[k]];g.globalAlpha=k===d.ply?1:.65;g.fillRect(k*bw+1,h-16,bw-2,-(h-34)*v/m);g.globalAlpha=1});
+  g.fillStyle="#8b9bad";g.font="11px system-ui";g.fillText("max "+m.toPrecision(3)+(m>=1?"  (first ply fails)":"  (1 = failure)"),2,11);
+}
+
+let trainLog=[];
+function drawTraining(time){
+  const [g,w,h]=size($("cT"));g.font="11px system-ui";g.fillStyle="#8b9bad";
+  if(!trainLog.length){g.fillText("No training log: network is untrained.",4,20);return}
+  const all=trainLog.flatMap(r=>[r[1],r[2]]).filter(v=>v>0),neg=trainLog.some(r=>r[1]<0);
+  const f=v=>neg?v:Math.log10(v),vals=neg?trainLog.flatMap(r=>[r[1],r[2]]):all.map(f);
+  const lo=Math.min(...vals),hi=Math.max(...vals),emax=trainLog[trainLog.length-1][0],shown=Math.max(2,Math.floor((time*.02)%(trainLog.length+30)));
+  [[1,"#4cc2ff"],[2,"#ffb454"]].forEach(([k,col])=>{g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();
+    trainLog.slice(0,shown).forEach((r,i)=>{const x=4+(w-8)*r[0]/emax,y=14+(h-28)*(hi-f(r[k]))/((hi-lo)||1);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()});
+  g.fillText("train (blue), validation (orange), "+(neg?"energy loss":"log10 loss")+", "+emax+" epochs",4,h-2);
+}
+
+function render(time){
+  if(data){
+    let d=data;
+    if(prev&&blend<1&&prev.w.length===data.w.length){blend=Math.min(1,(time-t0)/260);
+      const mix=(a,b)=>b.map((v,i)=>lerp(a[i],v,blend));
+      d={...data,w:mix(prev.w,data.w),stress:mix(prev.stress,data.stress),net:{...data.net,w:mix(prev.net.w,data.net.w),
+         layers:data.net.layers.map((l,i)=>prev.net.layers[i]&&prev.net.layers[i].length===l.length?mix(prev.net.layers[i],l):l)}}}
+    const [nx,ny]=d.grid;
+    field($("cQ"),data.q,32,16,{cell:true});
+    field($("cW"),d.w,nx,ny);
+    field($("cS"),d.stress,nx,ny,{signed:$("quantity").value!=="0"});
+    field($("cN"),d.net.w,nx,ny);
+    field($("cE"),d.net.w.map((v,i)=>v-d.w[i]),nx,ny);
+    drawStack(data);drawNet(d,time);draw3d(d,time);drawTraining(time);
+    matrix($("cK"),data.K.flat(),data.K.length);matrix($("cC"),data.c,12,data.f);bars(data);
+    const steps=$("pipe").children,lit=Math.floor(time/150)%steps.length;
+    for(let i=0;i<steps.length;i++)steps[i].classList.toggle("lit",playing&&i===lit);
+  }
+  requestAnimationFrame(render);
+}
+
+function text(d){
+  const e=v=>v.toExponential(2).padStart(10);
+  $("calc").textContent=
+`half-stack  [${d.half.join("/")}]s
+plies ${2*d.n}   h = ${d.h_mm.toFixed(3)} mm
+
+ξ1 ${d.xi[0].toFixed(3)}  ξ2 ${d.xi[1].toFixed(3)}  ξ3 ${d.xi[2].toFixed(3)}
+
+D (N·m)
+${d.D.map(r=>r.map(e).join("")).join("\n")}
+
+ply ${d.ply+1}: ${d.ply_angle}°, z = ${d.z_mm.toFixed(3)} mm
+σ = Qbar κ z,  σ12 = T σ
+
+peak |w|  ${d.w_peak_mm.toFixed(4)} mm
+w/h       ${(d.w_peak_mm/d.h_mm).toFixed(2)}${d.w_peak_mm/d.h_mm>0.5?"  beyond linear range":""}
+f1        ${d.f1.toFixed(2)} Hz
+net f1    ${d.net.f1?d.net.f1.toFixed(2)+" Hz":"-"}
+net error ${(100*d.net.rel_err).toPrecision(3)} % of w`;
+  const z=d.design;
+  $("design").innerHTML=`<div class="verdict ${z.feasible?"ok":"bad"}">${z.feasible?"FEASIBLE":"NOT FEASIBLE"} &middot; ${2*d.n} plies</div>
+  <div>worst deflection <b class="${z.w_mm<=z.w_lim_mm?"ok":"bad"}">${z.w_mm.toFixed(3)} mm</b> (limit ${z.w_lim_mm.toFixed(3)})</div>
+  <div>first frequency <b class="${z.f1>=z.f_min?"ok":"bad"}">${z.f1.toFixed(1)} Hz</b> (floor ${z.f_min})</div>
+  <div class="dim">${z.frozen?"frozen limits":"provisional limits"}</div>`;
+  $("tw").textContent="Deflection w, Ritz P=12 (mm), peak "+d.w_peak_mm.toPrecision(3);
+  $("ts").textContent=`${d.quantity}: ply ${d.ply+1} (${d.ply_angle}°), ${d.face} face`;
+  $("tn").textContent=`Deflection w, ${d.net.variant} network (mm)`;
+  $("te").textContent=`Network minus Ritz (mm), ${(100*d.net.rel_err).toPrecision(3)} %`;
+}
+
+function loadParams(){
+  const mode=$("mode").value,t=tick;
+  if(mode==="families"){const fam=["H1","H2","H3","H4","H5","H6"][Math.floor(t/6)%6];$("tq").textContent="Pressure q (kPa): held-out family "+fam;return{kind:fam,seed:Math.floor(t/2)}}
+  if(mode==="search"){const i=(t*3)%20;$("tq").textContent="Pressure q (kPa): design load "+(i+1)+" of 20";return{kind:"design",index:i}}
+  const kind=mode==="manual"?$("load").value:"patch";$("tq").textContent="Pressure q (kPa): "+kind;
+  if(kind!=="patch")return{kind,seed:1,amp:5000};
+  return{kind,amp:mode==="manual"?5000:5000*Math.cos(t*.045),x0:.25+.17*Math.cos(t*.13),y0:.125+.075*Math.sin(t*.19),sigma:.045+.02*Math.sin(t*.07)};
+}
+
+async function request(){
+  if(busy)return;busy=true;
+  try{
+    const N=2*stack.length,pm=$("plymode").value;
+    let ply=+$("ply").value-1;
+    if(pm==="cycle")ply=tick%N;
+    if(pm==="critical"&&data&&data.fi_ply.length===N)ply=data.fi_ply.indexOf(Math.max(...data.fi_ply));
+    const q=new URLSearchParams({stack:stack.join(","),ply:Math.min(ply,N-1),face:$("face").value,quantity:$("quantity").value,variant:$("variant").value,...loadParams()});
+    const r=await fetch("/api/frame?"+q);
+    if(!r.ok)throw new Error(r.statusText);
+    prev=data;data=await r.json();blend=0;t0=performance.now();text(data);
+    if(document.activeElement!==$("stack"))$("stack").value=data.half.join(",");
+  }catch(err){$("calc").textContent="server error: "+err.message}
+  busy=false;
+}
+
+function advance(){
+  const mode=$("mode").value;tick++;
+  if(mode==="walk"&&tick%5===0){
+    if(tick%60===0){const n=3+Math.floor(Math.random()*8);stack=Array.from({length:n},()=>Math.floor(Math.random()*4))}
+    else{stack=stack.slice();const k=Math.floor(Math.random()*stack.length);stack[k]=(stack[k]+1+Math.floor(Math.random()*3))%4}}
+  if(mode==="search"&&cands.length&&tick%3===0)stack=cands[candI++%cands.length];
+}
+function loop(){setTimeout(async()=>{if(playing){advance();await request()}loop()},1000/+$("speed").value)}
+async function loadTraining(){trainLog=await (await fetch("/api/training?variant="+$("variant").value)).json()}
+
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"Pause":"Play";$("play").classList.toggle("on",playing)};
+$("stack").onchange=()=>{const a=$("stack").value.split(/[,/ ]+/).filter(s=>s!=="").map(s=>ANG.indexOf(Number(s)));
+  if(a.length>=3&&a.length<=10&&a.every(i=>i>=0)){stack=a;$("mode").value="manual";request()}else $("calc").textContent="Enter 3 to 10 angles from 0, 45, -45, 90"};
+$("load").onchange=()=>{$("mode").value="manual";request()};
+$("mode").onchange=()=>{candI=0;request()};
+$("variant").onchange=()=>{data=null;prev=null;loadTraining();request()};
+["quantity","face","ply","plymode"].forEach(id=>$(id).onchange=request);
+fetch("/api/candidates").then(r=>r.json()).then(c=>cands=c);
+loadTraining();request().then(()=>{loop();requestAnimationFrame(render)});
+</script>
+</body>
+</html>

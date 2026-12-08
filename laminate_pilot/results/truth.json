@@ -1,0 +1,208 @@
+{
+ "w_lim_m": 0.00106,
+ "f_min_Hz": 90.0,
+ "lambda": 0.25,
+ "unique_plates": 1179122,
+ "stacks": 1398080,
+ "sweep_seconds": 410.8453884000046,
+ "sweep_workers": 8,
+ "per_n": [
+  {
+   "n": 3,
+   "plies": 6,
+   "stacks": 64,
+   "plates": 64,
+   "feasible_stacks": 0,
+   "feasible_plates": 0,
+   "feasible_fraction": 0.0,
+   "min_worst_w_mm": 13.00013247748438,
+   "max_f1_Hz": 59.46396271396862
+  },
+  {
+   "n": 4,
+   "plies": 8,
+   "stacks": 256,
+   "plates": 256,
+   "feasible_stacks": 0,
+   "feasible_plates": 0,
+   "feasible_fraction": 0.0,
+   "min_worst_w_mm": 5.4022804726115,
+   "max_f1_Hz": 79.28528361872777
+  },
+  {
+   "n": 5,
+   "plies": 10,
+   "stacks": 1024,
+   "plates": 1024,
+   "feasible_stacks": 0,
+   "feasible_plates": 0,
+   "feasible_fraction": 0.0,
+   "min_worst_w_mm": 2.7898576110596234,
+   "max_f1_Hz": 99.10660452897955
+  },
+  {
+   "n": 6,
+   "plies": 12,
+   "stacks": 4096,
+   "plates": 4000,
+   "feasible_stacks": 0,
+   "feasible_plates": 0,
+   "feasible_fraction": 0.0,
+   "min_worst_w_mm": 1.5961489947479168,
+   "max_f1_Hz": 118.92792542714825
+  },
+  {
+   "n": 7,
+   "plies": 14,
+   "stacks": 16384,
+   "plates": 15568,
+   "feasible_stacks": 902,
+   "feasible_plates": 856,
+   "feasible_fraction": 0.0550537109375,
+   "min_worst_w_mm": 1.0005050146573804,
+   "max_f1_Hz": 138.74924633607657
+  },
+  {
+   "n": 8,
+   "plies": 16,
+   "stacks": 65536,
+   "plates": 60442,
+   "feasible_stacks": 38332,
+   "feasible_plates": 35335,
+   "feasible_fraction": 0.58489990234375,
+   "min_worst_w_mm": 0.6692844376835595,
+   "max_f1_Hz": 158.57056723688342
+  },
+  {
+   "n": 9,
+   "plies": 18,
+   "stacks": 262144,
+   "plates": 232732,
+   "feasible_stacks": 239118,
+   "feasible_plates": 212448,
+   "feasible_fraction": 0.9121627807617188,
+   "min_worst_w_mm": 0.46979835236426387,
+   "max_f1_Hz": 178.39188814148415
+  },
+  {
+   "n": 10,
+   "plies": 20,
+   "stacks": 1048576,
+   "plates": 865036,
+   "feasible_stacks": 1039018,
+   "feasible_plates": 856607,
+   "feasible_fraction": 0.9908847808837891,
+   "min_worst_w_mm": 0.3424555820414274,
+   "max_f1_Hz": 198.21320904579645
+  }
+ ],
+ "n_opt": 7,
+ "rule_met": true,
+ "optimum": {
+  "n": 7,
+  "plies": 14,
+  "best_half_stack_outer_first": [
+   90,
+   90,
+   -45,
+   45,
+   45,
+   45,
+   45
+  ],
+  "best_xi": [
+   -0.6355685131195336,
+   0.008746355685131196,
+   0.27113702623906705
+  ],
+  "best_margin": 0.05612734466284863,
+  "best_worst_w_mm": 1.0005050146573804,
+  "best_f1_Hz": 130.12784497025785,
+  "best_w_over_h": 0.5717171512327888,
+  "w_over_h_range_feasible": [
+   0.5717171512327888,
+   0.6057085273136011
+  ],
+  "best_first_ply_failure_index": 0.040101230281304724,
+  "n_feasible_stacks": 902,
+  "feasible_in_B2_fraction": 0.0,
+  "xi1_range_feasible": [
+   -0.9212827988338192,
+   -0.4956268221574344
+  ],
+  "governing_load": {
+   "index": 2,
+   "family": "patch-",
+   "held_out": false,
+   "w_mm": 1.0005050146573804,
+   "largest_held_out_w_mm": 0.6244871391240491,
+   "largest_named_w_mm": 1.0005050146573804
+  }
+ },
+ "p20_check": [
+  {
+   "n": 3,
+   "checked": 0,
+   "flips": 0,
+   "feasible_p20": 0
+  },
+  {
+   "n": 4,
+   "checked": 0,
+   "flips": 0,
+   "feasible_p20": 0
+  },
+  {
+   "n": 5,
+   "checked": 0,
+   "flips": 0,
+   "feasible_p20": 0
+  },
+  {
+   "n": 6,
+   "checked": 0,
+   "flips": 0,
+   "feasible_p20": 0
+  },
+  {
+   "n": 7,
+   "checked": 1742,
+   "flips": 12,
+   "feasible_p20": 844
+  }
+ ],
+ "lambda_ladder": [
+  {
+   "lambda": 0.25,
+   "n_opt": 7,
+   "governing_load": "patch-",
+   "feasible_plates_governed_by_held_out": 0.0,
+   "feasible_stacks": 902,
+   "min_w_over_h": 0.5717171512327888
+  },
+  {
+   "lambda": 0.5,
+   "n_opt": 8,
+   "governing_load": "H1",
+   "feasible_plates_governed_by_held_out": 0.666008650971057,
+   "feasible_stacks": 37338,
+   "min_w_over_h": 0.39935278663156665
+  },
+  {
+   "lambda": 0.75,
+   "n_opt": 9,
+   "governing_load": "H1",
+   "feasible_plates_governed_by_held_out": 1.0,
+   "feasible_stacks": 132026,
+   "min_w_over_h": 0.3739696098606277
+  },
+  {
+   "lambda": 1.0,
+   "n_opt": 10,
+   "governing_load": "H1",
+   "feasible_plates_governed_by_held_out": 1.0,
+   "feasible_stacks": 600775,
+   "min_w_over_h": 0.3271405542951197
+  }
+ ]
+}

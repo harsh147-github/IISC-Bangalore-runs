@@ -66,7 +66,7 @@ design:
     fallback_n_half: 7
     fallback_fraction: 0.05
   shortlist: 300
-  frozen: null                      # filled by T4
+  frozen: {w_lim: 0.00106, f_min: 90.0}   # T4: provisional values failed the rule; f_min kept, w_lim set to 5% feasible at n=7
 
 model:
   p: 64

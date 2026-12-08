@@ -8,3 +8,6 @@ laminate_pilot/runs/
 laminate_pilot/logs/
 *.npz
 *.pt
+laminate_pilot/data_demo/
+laminate_pilot/runs_demo/
+*.mp4
