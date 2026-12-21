@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Laminate operator explorer</title>
+<style>
+ body{font:14px system-ui,sans-serif;margin:20px;max-width:1100px}
+ .plots{display:flex;flex-wrap:wrap;gap:16px}
+ canvas{border:1px solid #999;image-rendering:auto}
+ select,input{font:inherit;margin-right:12px}
+ table{border-collapse:collapse;margin-top:12px} td,th{border:1px solid #ccc;padding:4px 10px}
+ figure{margin:0} figcaption{margin-bottom:4px}
+</style>
+</head>
+<body>
+<h2>Neural operator against Ritz truth</h2>
+<p>V2 operator (full, seed 0) and the Ritz P = 12 solver both run in your browser. 0.5 m x 0.25 m
+simply supported carbon/epoxy plate, symmetric lay-up. Timings are for this browser and machine and
+are not the report's benchmark.</p>
+<p>
+ <label>Plies <select id="plies"></select></label>
+ <label>Load set <select id="set"></select></label>
+ <label>Load <select id="load"></select></label>
+</p>
+<p id="angles">Half-stack, outer ply first: </p>
+<p id="note"></p>
+<div class="plots">
+ <figure><figcaption id="t0">Pressure load</figcaption><canvas id="c0" width="320" height="160"></canvas></figure>
+ <figure><figcaption id="t1">True deflection (Ritz)</figcaption><canvas id="c1" width="320" height="160"></canvas></figure>
+ <figure><figcaption id="t2">Operator deflection</figcaption><canvas id="c2" width="320" height="160"></canvas></figure>
+ <figure><figcaption id="t3">Error</figcaption><canvas id="c3" width="320" height="160"></canvas></figure>
+ <figure><figcaption id="t4">Ply failure index (operator)</figcaption><canvas id="c4" width="320" height="160"></canvas></figure>
+</div>
+<table id="stats"></table>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(typeof document !== "undefined" ? document.getElementById("data").textContent
+                     : globalThis.__DATA);
+function decode(b64, Type) {
+  const bin = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("binary");
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Type(u.buffer);
+}
+const F = k => decode(D.f64[k], Float64Array);
+const Linv = F("Linv"), Bload = F("B_load"), Ew = F("E_w"), Ek = F("E_k"), Kaff = F("Kaff"), M = F("M");
+const layers = list => list.map(l => ({w: decode(l.w, Float32Array), b: decode(l.b, Float32Array), ni: l.ni, no: l.no}));
+const NET = layers(D.net), HEAD = layers(D.head);
+const N = 144, NP = 561;
+
+function mlp(net, x) {
+  let a = Float64Array.from(x);
+  net.forEach((l, k) => {
+    const out = new Float64Array(l.no);
+    for (let i = 0; i < l.no; i++) {
+      let s = l.b[i];
+      for (let j = 0; j < l.ni; j++) s += l.w[i * l.ni + j] * a[j];
+      out[i] = k < net.length - 1 ? Math.tanh(s) : s;
+    }
+    a = out;
+  });
+  return a;
+}
+function matvec(A, x, m, n, transpose) {
+  const out = new Float64Array(transpose ? n : m);
+  for (let i = 0; i < m; i++)
+    for (let j = 0; j < n; j++)
+      if (transpose) out[j] += A[i * n + j] * x[i]; else out[i] += A[i * n + j] * x[j];
+  return out;
+}
+function xiOf(codes) {
+  const n = codes.length, trig = [[1, 0, 1], [0, 1, -1], [0, -1, -1], [-1, 0, 1]], xi = [0, 0, 0];
+  codes.forEach((c, k) => {
+    const j = n - k, w = j ** 3 - (j - 1) ** 3;
+    for (let i = 0; i < 3; i++) xi[i] += trig[c][i] * w;
+  });
+  return xi.map(v => v / n ** 3);
+}
+function operator(codes, q) {
+  const n = codes.length, h = 2 * n * D.ply_t, s = [...xiOf(codes), n / 10];
+  const ft = matvec(Linv, matvec(Bload, q, N, 512), N, N);
+  const corr = mlp(NET, s);
+  const y = matvec(corr, ft, N, N);
+  for (let i = 0; i < N; i++) y[i] += ft[i];
+  const c = matvec(Linv, y, N, N, true).map(v => v * 12 / h ** 3);
+  const f1 = h * D.f_over_h * (1 + mlp(HEAD, s)[0]);
+  return {c, f1};
+}
+function cholesky(K) {
+  const L = new Float64Array(N * N);
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j <= i; j++) {
+      let s = K[i * N + j];
+      for (let k = 0; k < j; k++) s -= L[i * N + k] * L[j * N + k];
+      L[i * N + j] = i === j ? Math.sqrt(s) : s / L[j * N + j];
+    }
+  return L;
+}
+function cholSolve(L, b) {
+  const x = Float64Array.from(b);
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < i; k++) x[i] -= L[i * N + k] * x[k];
+    x[i] /= L[i * N + i];
+  }
+  for (let i = N - 1; i >= 0; i--) {
+    for (let k = i + 1; k < N; k++) x[i] -= L[k * N + i] * x[k];
+    x[i] /= L[i * N + i];
+  }
+  return x;
+}
+function ritz(codes, q) {
+  const n = codes.length, h = 2 * n * D.ply_t, x = [1, ...xiOf(codes)];
+  const K = new Float64Array(N * N);
+  for (let p = 0; p < 4; p++)
+    for (let i = 0; i < N * N; i++) K[i] += x[p] * Kaff[p * N * N + i] * h ** 3 / 12;
+  const L = cholesky(K);
+  const c = cholSolve(L, matvec(Bload, q, N, 512));
+  let v = new Float64Array(N).fill(1), lam = 0;          // inverse iteration for f1
+  for (let it = 0; it < 40; it++) {
+    const mv = matvec(M, v, N, N).map(a => a * D.rho * h);
+    const u = cholSolve(L, mv);
+    let num = 0, den = 0;
+    const Mu = matvec(M, u, N, N);
+    for (let i = 0; i < N; i++) { num += u[i] * mv[i]; den += u[i] * Mu[i] * D.rho * h; }
+    const next = num / den;
+    const norm = Math.hypot(...u);
+    v = u.map(a => a / norm);
+    if (Math.abs(next - lam) < 1e-10 * next) { lam = next; break; }
+    lam = next;
+  }
+  return {c, f1: Math.sqrt(lam) / (2 * Math.PI)};
+}
+const deflection = c => matvec(Ew, c, NP, N);
+function failureIndex(codes, c) {
+  const n = codes.length, t = D.ply_t, st = D.strength;
+  const kap = [0, 1, 2].map(p => matvec(Ek.subarray(p * NP * N, (p + 1) * NP * N), c, NP, N));
+  const full = [...codes, ...[...codes].reverse()], fi = new Float64Array(NP);
+  full.forEach((code, k) => {
+    const Q = D.stress_maps[code];
+    for (const z of [(k - n) * t, (k + 1 - n) * t])
+      for (let i = 0; i < NP; i++) {
+        const s = Q.map(r => z * (r[0] * kap[0][i] + r[1] * kap[1][i] + r[2] * kap[2][i]));
+        const f = Math.max(s[0] >= 0 ? s[0] / st.Xt : -s[0] / st.Xc,
+                           s[1] >= 0 ? s[1] / st.Yt : -s[1] / st.Yc, Math.abs(s[2]) / st.S);
+        if (f > fi[i]) fi[i] = f;
+      }
+  });
+  return fi;
+}
+
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const opt = (sel, v, t) => sel.add(new Option(t ?? v, v));
+  for (let p = 6; p <= 20; p += 2) opt($("plies"), p);
+  $("plies").value = 14;
+  Object.keys(D.loads).forEach(k => opt($("set"), k));
+  const loadsOf = {};
+  const angleSel = [];
+  function buildAngles() {
+    const n = $("plies").value / 2, old = angleSel.map(s => s.value);
+    angleSel.length = 0;
+    $("angles").textContent = "Half-stack, outer ply first: ";
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement("select");
+      D.angles.forEach((a, k) => opt(s, k, a + "°"));
+      s.value = old[i] ?? [3, 3, 2, 1, 1, 1, 1, 0, 0, 0][i];
+      s.onchange = draw;
+      angleSel.push(s);
+      $("angles").appendChild(s);
+    }
+  }
+  function buildLoads() {
+    $("load").length = 0;
+    const set = $("set").value;
+    loadsOf[set] = loadsOf[set] || D.loads[set].map(b => decode(b, Float64Array));
+    loadsOf[set].forEach((_, i) => opt($("load"), i, "no. " + (i + 1)));
+  }
+  function colour(t, seq) {
+    if (seq) return [255 * Math.min(1, 1.6 * t), 255 * Math.max(0, 1.6 * t - .6), 80 + 100 * (1 - t) * t * 4];
+    const a = Math.min(1, Math.abs(t)), c = t < 0 ? [33, 102, 172] : [178, 24, 43];
+    return c.map(v => 247 + (v - 247) * a);
+  }
+  function plot(id, z, nx, ny, lim, seq) {
+    const cv = $(id), g = cv.getContext("2d"), W = cv.width, H = cv.height, img = g.createImageData(W, H);
+    for (let py = 0; py < H; py++)
+      for (let px = 0; px < W; px++) {
+        const x = px / (W - 1) * (nx - 1), y = (1 - py / (H - 1)) * (ny - 1);
+        const i = Math.min(nx - 2, x | 0), j = Math.min(ny - 2, y | 0), a = x - i, b = y - j;
+        const v = z[i * ny + j] * (1 - a) * (1 - b) + z[(i + 1) * ny + j] * a * (1 - b) +
+                  z[i * ny + j + 1] * (1 - a) * b + z[(i + 1) * ny + j + 1] * a * b;
+        const t = Math.round(v / (lim || 1) * 8) / 8;                 // banded, like contours
+        const [r, gg, bb] = colour(t, seq), o = 4 * (py * W + px);
+        img.data.set([r, gg, bb, 255], o);
+      }
+    g.putImageData(img, 0, 0);
+  }
+  const absmax = a => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  function draw() {
+    const codes = angleSel.map(s => +s.value), q = loadsOf[$("set").value][+$("load").value];
+    let t0 = performance.now();
+    const op = operator(codes, q), wOp = deflection(op.c);
+    const tOp = performance.now() - t0;
+    t0 = performance.now();
+    const rz = ritz(codes, q), wR = deflection(rz.c);
+    const tR = performance.now() - t0;
+    const err = wOp.map((v, i) => v - wR[i]);
+    const rel = Math.hypot(...err) / Math.hypot(...wR), lim = absmax(wR);
+    const fiOp = failureIndex(codes, op.c), fiR = failureIndex(codes, rz.c);
+    plot("c0", q, 32, 16, absmax(q));
+    plot("c1", wR, 33, 17, lim);
+    plot("c2", wOp, 33, 17, lim);
+    plot("c3", err, 33, 17, absmax(err));
+    plot("c4", fiOp, 33, 17, absmax(fiOp), true);
+    $("t0").textContent = `Pressure load, peak ${(absmax(q) / 1000).toFixed(2)} kPa (red +, blue -)`;
+    $("t1").textContent = `True deflection, peak ${(lim * 1000).toFixed(3)} mm`;
+    $("t2").textContent = `Operator deflection, peak ${(absmax(wOp) * 1000).toFixed(3)} mm`;
+    $("t3").textContent = `Error, largest ${(absmax(err) * 1000).toExponential(2)} mm`;
+    $("t4").textContent = `Ply failure index, peak ${absmax(fiOp).toFixed(3)}`;
+    $("note").textContent = codes.length < 3 || codes.length > 10 ? "Outside the trained ply range." : "";
+    $("stats").innerHTML = `<tr><th></th><th>Ritz</th><th>Operator</th></tr>
+      <tr><td>peak deflection (mm)</td><td>${(lim * 1000).toFixed(4)}</td><td>${(absmax(wOp) * 1000).toFixed(4)}</td></tr>
+      <tr><td>first frequency (Hz)</td><td>${rz.f1.toFixed(2)}</td><td>${op.f1.toFixed(2)}</td></tr>
+      <tr><td>peak failure index</td><td>${absmax(fiR).toFixed(4)}</td><td>${absmax(fiOp).toFixed(4)}</td></tr>
+      <tr><td>relative L2 error of deflection</td><td colspan="2">${(100 * rel).toFixed(3)} %</td></tr>
+      <tr><td>solve time here (ms)</td><td>${tR.toFixed(1)}</td><td>${tOp.toFixed(1)}</td></tr>`;
+  }
+  $("plies").onchange = () => { buildAngles(); draw(); };
+  $("set").onchange = () => { buildLoads(); draw(); };
+  $("load").onchange = draw;
+  buildAngles(); buildLoads(); draw();
+} else {
+  globalThis.api = {operator, ritz, deflection, failureIndex};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+ "machine_processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+ "logical_cpus": 16,
+ "torch": "2.16.0+cpu",
+ "query_and_data_threads": 1,
+ "laptop_training_threads": 8,
+ "data_generation_s": {
+  "train_full": 14.779323899998417,
+  "val_full": 0.6485367999994196
+ },
+ "t4_V2_s_per_epoch": 3.8
+}

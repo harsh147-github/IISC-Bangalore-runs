@@ -1,0 +1,9 @@
+{
+ "variant": "FREQ",
+ "op": "hold",
+ "seed": 1,
+ "best_val": 5.95944217206191e-06,
+ "seconds": 23.10555147099842,
+ "device": "cuda",
+ "threads": 2
+}

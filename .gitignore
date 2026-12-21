@@ -11,3 +11,14 @@ laminate_pilot/logs/
 laminate_pilot/data_demo/
 laminate_pilot/runs_demo/
 *.mp4
+
+# Ship the trained weights and training logs so the results reproduce as cloned
+!laminate_pilot/runs/
+laminate_pilot/runs/**
+!laminate_pilot/runs/*/
+!laminate_pilot/runs/*/best.pt
+!laminate_pilot/runs/*/log.csv
+!laminate_pilot/runs/*/done.json
+laminate_pilot/runs_backup/
+*.zip
+laminate_pilot/results/all_seeds/progress.ps1

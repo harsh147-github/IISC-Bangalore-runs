@@ -1,0 +1,30 @@
+Mon Dec 21 23:14:10 IST 2026
+evaluated V0_full_s0
+evaluated V0_full_s1
+evaluated V0_full_s2
+evaluated V1_full_s0
+evaluated V1_full_s1
+evaluated V1_full_s2
+evaluated V2_full_s0
+evaluated V2_full_s1
+evaluated V2_full_s2
+evaluated V2_hold_s0
+evaluated V2_hold_s1
+evaluated V2_hold_s2
+evaluated V2noh_hold_s0
+evaluated V3_full_s0
+evaluated V3_full_s1
+evaluated V3_full_s2
+EVALUATE OK
+Mon Dec 21 23:35:55 IST 2026
+{"variant": "V0", "run": "D1", "seed": 0, "lambda": 0.25, "true_plies": 14, "found_plies": 14, "n": 7, "plate": 261, "margin": 0.04166995094010362, "rechecks": 1220, "plates_scored": 20912, "queries": 418240, "seconds": 11.946772600000259, "regret_plies": 0, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 0, "lambda": 0.5, "true_plies": 16, "found_plies": 16, "n": 8, "plate": 337, "margin": 0.1447016390445941, "rechecks": 1520, "plates_scored": 81354, "queries": 1627080, "seconds": 23.751287299999603, "regret_plies": 0, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 0, "lambda": 0.75, "true_plies": 18, "found_plies": 18, "n": 9, "plate": 396, "margin": 0.07818714255843984, "rechecks": 1820, "plates_scored": 314086, "queries": 6281720, "seconds": 42.39201130000038, "regret_plies": 0, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 0, "lambda": 1.0, "true_plies": 20, "found_plies": 20, "n": 10, "plate": 511, "margin": 0.08816400264620694, "rechecks": 2120, "plates_scored": 1179122, "queries": 23582440, "seconds": 140.39050900000075, "regret_plies": 0, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 1, "lambda": 0.25, "true_plies": 14, "found_plies": 16, "n": 8, "plate": 18002, "margin": 0.07813909385640594, "rechecks": 1520, "plates_scored": 81354, "queries": 1627080, "seconds": 19.285683999998582, "regret_plies": 2, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 1, "lambda": 0.5, "true_plies": 16, "found_plies": 16, "n": 8, "plate": 14061, "margin": 0.2349921001099361, "rechecks": 1520, "plates_scored": 81354, "queries": 1627080, "seconds": 25.655866400000377, "regret_plies": 0, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 1, "lambda": 0.75, "true_plies": 18, "found_plies": 18, "n": 9, "plate": 91729, "margin": 0.07757510314335947, "rechecks": 1820, "plates_scored": 314086, "queries": 6281720, "seconds": 80.54162079999878, "regret_plies": 0, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 1, "lambda": 1.0, "true_plies": 20, "found_plies": null, "n": null, "plate": null, "rechecks": 2120, "plates_scored": 1179122, "queries": 23582440, "seconds": 221.95899239999926}
+{"variant": "V0", "run": "D1", "seed": 2, "lambda": 0.25, "true_plies": 14, "found_plies": 16, "n": 8, "plate": 21067, "margin": 0.021705990173820244, "rechecks": 1520, "plates_scored": 81354, "queries": 1627080, "seconds": 30.145204299999023, "regret_plies": 2, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 2, "lambda": 0.5, "true_plies": 16, "found_plies": 16, "n": 8, "plate": 21739, "margin": 0.00787860600469148, "rechecks": 1520, "plates_scored": 81354, "queries": 1627080, "seconds": 26.968791299999793, "regret_plies": 0, "fe_feasible": true}
+{"variant": "V0", "run": "D1", "seed": 2, "lambda": 0.75, "true_plies": 18, "found_plies": 20, "n": 10, "plate": 370350, "margin": 0.16493754207564226, "rechecks": 2120, "plates_scored": 1179122, "queries": 23582440, "seconds": 174.45196609999948, "regret_plies": 2, "fe_feasible": true}

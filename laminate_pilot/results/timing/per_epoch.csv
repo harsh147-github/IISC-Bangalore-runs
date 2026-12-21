@@ -1,0 +1,23 @@
+run,device,epochs,repeated_rows,median_s_per_epoch,p10,p90,cost_s,raw_total_s
+FREQ_full_s0,laptop CPU,300,0,0.1,0.0,0.1,30.0,25.2
+FREQ_full_s1,Kaggle T4,300,0,0.1,0.0,0.1,30.0,24.2
+FREQ_full_s2,Kaggle T4,300,0,0.1,0.0,0.1,30.0,22.7
+FREQ_hold_s0,laptop CPU,297,0,0.1,0.0,0.1,29.7,25.2
+FREQ_hold_s1,Kaggle T4,300,0,0.1,0.0,0.1,30.0,23.1
+FREQ_hold_s2,Kaggle T4,300,0,0.1,0.0,0.1,30.0,22.4
+V0_full_s0,Kaggle T4,58,0,3.6,3.37,3.8,208.8,206.5
+V0_full_s1,Kaggle T4,120,0,3.7,3.4,4.1,444.0,445.6
+V0_full_s2,Kaggle T4,100,0,3.7,3.5,4.1,370.0,374.5
+V1_full_s0,Kaggle T4,300,0,3.3,3.2,3.3,990.0,978.0
+V1_full_s1,Kaggle T4,300,0,3.9,3.6,4.21,1170.0,1179.7
+V1_full_s2,Kaggle T4,300,0,3.7,3.5,4.0,1110.0,1119.3
+V2_full_s0,laptop CPU,300,0,19.6,17.99,23.82,5880.0,12480.1
+V2_full_s1,Kaggle T4,300,0,3.8,3.7,3.8,1140.0,1138.6
+V2_full_s2,Kaggle T4,300,0,3.8,3.7,3.9,1140.0,1141.3
+V2_hold_s0,laptop CPU,300,1,19.15,17.2,23.72,5745.0,6773.4
+V2_hold_s1,Kaggle T4,300,0,3.8,3.7,3.8,1140.0,1137.1
+V2_hold_s2,Kaggle T4,300,0,3.8,3.8,3.9,1140.0,1147.2
+V2noh_hold_s0,Kaggle T4,300,0,4.0,3.9,4.0,1200.0,1185.9
+V3_full_s0,Kaggle T4,147,0,3.4,3.2,3.4,499.8,497.2
+V3_full_s1,Kaggle T4,300,0,3.3,3.3,3.4,990.0,997.8
+V3_full_s2,Kaggle T4,300,0,3.4,3.3,3.4,1020.0,1011.2

@@ -1,0 +1,9 @@
+{
+ "variant": "V1",
+ "op": "full",
+ "seed": 2,
+ "best_val": 0.025986642152071,
+ "seconds": 1119.3287220060092,
+ "device": "cuda",
+ "threads": 2
+}

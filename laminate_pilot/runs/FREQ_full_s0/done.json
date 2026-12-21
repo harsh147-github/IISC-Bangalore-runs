@@ -1,0 +1,9 @@
+{
+ "variant": "FREQ",
+ "op": "full",
+ "seed": 0,
+ "best_val": 1.3242043999747013e-06,
+ "seconds": 25.23658369999862,
+ "device": "cpu",
+ "threads": 8
+}

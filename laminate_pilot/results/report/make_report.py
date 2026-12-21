@@ -1,0 +1,325 @@
+"""Writes report.md and a self-contained report.html. Every number is read from a file under
+results/ (or config.yaml / data/generation_times.json) and the file is named where it is used.
+
+    python results/report/make_report.py
+"""
+import base64
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+from markdown_it import MarkdownIt
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from src.config import CFG  # noqa: E402
+
+RES = ROOT / "results"
+REP, ALL, TIM = RES / "report", RES / "all_seeds", RES / "timing"
+
+
+def read(path):
+    with open(path, encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def js(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def table(header, rows):
+    out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    return "\n".join(out + ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]) + "\n"
+
+
+fields = read(ALL / "summary_fields.csv")
+freq = read(ALL / "summary_frequency.csv")
+dec = read(ALL / "summary_decisions.csv")
+lin = read(ALL / "summary_linearity.csv")
+design = read(ALL / "design_runs.csv")
+verify = read(ALL / "design_verification.csv")
+floor = {r["test"]: r for r in read(ALL / "solver_truncation_floor.csv")}
+breaks = read(ALL / "breaking_points.csv")
+per_epoch = {r["run"]: r for r in read(TIM / "per_epoch.csv")}
+timing = read(TIM / "timing_per_plate.csv")
+even = read(TIM / "breakeven.csv")
+tmeta = js(TIM / "timing.json")
+truth = js(RES / "truth.json")
+optima = js(REP / "true_optima.json")
+floor90 = read(REP / "floor_check.csv")
+absolute = {r["test"]: r for r in read(REP / "absolute_errors.csv")}
+
+MODELS = [("V0", "full"), ("V1", "full"), ("V2", "full"), ("V3", "full"), ("V2", "hold"),
+          ("V2noh", "hold")]
+
+
+def get(rows, v, o, metric, **more):
+    for r in rows:
+        if (r["variant"], r["op"], r["metric"]) == (v, o, metric) and all(r[k] == x for k, x in more.items()):
+            return r
+    raise KeyError((v, o, metric, more))
+
+
+def val(v, o, test, metric="M1_median"):
+    return 100 * float(get(fields, v, o, metric, test=test, ref_P="12")["mean"])
+
+
+def cell(r, scale=100.0, digits=3):
+    s = f"{float(r['mean']) * scale:.{digits}g}"
+    return s + (f" ± {float(r['std']) * scale:.2g}" if r["std"] else " (1 seed)")
+
+
+def main_table():
+    head = ["model", "A: deflection error, median / 95th (%)", "A: peak deflection, median (%)",
+            "A: failure index, median (%)", "B2 (held-out lay-ups), median (%)",
+            "C_H3 (narrow patches), median (%)", "C_H6 (fine cosine), median (%)",
+            "false-feasible (%)", "design regret, plies (λ = 0.25)"]
+    rows = []
+    for v, o in MODELS:
+        f = lambda test, m: cell(get(fields, v, o, m, test=test, ref_P="12"))       # noqa: E731
+        reg = [int(r["regret_plies"]) for r in design if r["variant"] == v and r["lambda"] == "0.25"
+               and r["run"] == ("D1" if o == "full" else "D2") and r["regret_plies"] != ""]
+        rows.append([f"{v} {o}", f("A", "M1_median") + " / " + f("A", "M1_p95"), f("A", "M2_median"),
+                     f("A", "M3_median"), f("B2", "M1_median"), f("C_H3", "M1_median"),
+                     f("C_H6", "M1_median"), cell(get(dec, v, o, "false_feasible")),
+                     f"{np.mean(reg):.2f}"])
+    return table(head, rows)
+
+
+def be_rows(scenario, mode, ref):
+    return next(r for r in even if (r["scenario"], r["query_mode"], r["reference"]) == (scenario, mode, ref))
+
+
+def nstar(r):
+    return "never" if r["N_star_plate_queries"] == "never" else f"{float(r['N_star_plate_queries']):,.0f}"
+
+
+def breakeven_table():
+    rows = []
+    for sc in ("all on laptop", "V2 training on a T4 instead"):
+        one = float(be_rows(sc, "batch of 200", "FE")["one_off_s"])
+        rows.append([sc, f"{one:,.0f}"] + [nstar(be_rows(sc, m, ref)) for m in
+                    ("one plate at a time", "batch of 200") for ref in ("FE", "Ritz")])
+    return table(["training", "one-off cost (s)", "vs FE, single", "vs Ritz, single",
+                  "vs FE, batched", "vs Ritz, batched"], rows)
+
+
+def fig(name, caption):
+    return f"![{caption}](figures/{name})\n\n*{caption}*\n"
+
+
+def anim(name, caption):
+    return (f"[![{caption}](animations/{name}.png)](animations/{name}.gif)\n\n"
+            f"*{caption} [Open the animation](animations/{name}.gif).*\n")
+
+
+def build():
+    single_op = float(be_rows("all on laptop", "one plate at a time", "Ritz")["c_op_s"]) * 1e3
+    single_ritz = float(be_rows("all on laptop", "one plate at a time", "Ritz")["c_ref_s"]) * 1e3
+    batch_op = float(be_rows("all on laptop", "batch of 200", "Ritz")["c_op_s"]) * 1e3
+    batch_ritz = float(be_rows("all on laptop", "batch of 200", "Ritz")["c_ref_s"]) * 1e3
+    fe_ms = float(be_rows("all on laptop", "batch of 200", "FE")["c_ref_s"]) * 1e3
+    nfe = nstar(be_rows("all on laptop", "one plate at a time", "FE"))
+    nritz = nstar(be_rows("all on laptop", "batch of 200", "Ritz"))
+    q25 = next(r for r in design if r["lambda"] == "0.25" and r["variant"] == "V2" and r["run"] == "D1")
+    good = [r for r in design if r["variant"] != "V0"]
+    hit = sum(r["found_plies"] == r["true_plies"] for r in good)
+    same = sum(abs(float(c["ritz12_w_mm"]) - optima[str(float(c["lambda"]))]["w_mm"]) < 1e-6
+               for c in verify if c["variant"] != "V0")
+    n_same = sum(c["variant"] != "V0" for c in verify)
+    fe_gap = max(abs(float(c["fe64_w_mm"]) / float(c["ritz12_w_mm"]) - 1) for c in verify)
+    sine_gap = max(abs(float(c["sine40_w_mm"]) / float(c["ritz12_w_mm"]) - 1) for c in verify)
+    p20_gap = max(abs(float(c["ritz20_w_mm"]) / float(c["ritz12_w_mm"]) - 1) for c in verify)
+    fe_pass = sum(c["fe_feasible"] == "True" for c in verify)
+    rejected = sum(int(r["rejected_by_90Hz_only"]) for r in floor90)
+    low14 = next(r for r in floor90 if r["lambda"] == "0.25" and r["plies"] == "14")
+
+    md = []
+    w = md.append
+    w("# Neural operator for lightest-laminate design: pilot report\n")
+
+    w("## 1. Summary of findings\n")
+    w(f"""- **The design question is answered on this plate.** The lightest feasible lay-up is {truth['optimum']['plies']} plies at the primary load level, rising to {optima['1.0']['plies']} plies at full load. Every model except V0 found the true ply count in {hit} of {len(good)} searches, and in {same} of {n_same} returned a lay-up with the same worst deflection as the true best one. (`all_seeds/design_runs.csv`, `design_verification.csv`)
+- **The best operator (V2) is very accurate on familiar kinds of load.** On unseen lay-ups its median deflection error is {val('V2','full','A'):.3f}% (V1 {val('V1','full','A'):.2f}%, V0 {val('V0','full','A'):.0f}%). (`all_seeds/summary_fields.csv`)
+- **All models fail on fine-wavelength loads (H6).** Median relative error is {val('V2','full','C_H6'):.0f}% for V2. The true deflection there is tiny (median peak {float(absolute['C_H6']['median_true_peak_mm']):.4f} mm), so the typical absolute error is {float(absolute['C_H6']['median_max_abs_error_mm']):.4f} mm, but the worst case reaches {max(float(absolute[k]['largest_abs_error_mm']) for k in ('C_H6','D_H6')):.2f} mm, close to the 1.06 mm limit. (`report/absolute_errors.csv`)
+- **Do not trust it on a lay-up region it never saw.** The hold-out V2 calls {100*float(get(dec,'V2','hold','false_feasible')['mean']):.0f}% of failing near-limit plates safe; the full V2 does so for {100*float(get(dec,'V2','full','false_feasible')['mean']):.2f}%. (`all_seeds/summary_decisions.csv`)
+- **On this rectangular plate the operator does not beat Ritz one plate at a time** ({single_op:.2f} ms against {single_ritz:.2f} ms), because Ritz only covers simple geometries and is extremely cheap there, while the operator's advantage would be that it can learn from any solver (not tested here).
+- **It does pay back against FE**, after {nfe} plate queries, and against Ritz only if queries are batched, after {nritz}. One design search at the primary load level used {int(q25['plates_scored']):,} plate queries. (`timing/breakeven.csv`, `all_seeds/design_runs.csv`)
+- **The 90 Hz frequency floor decides nothing:** no lay-up that meets the deflection limit is below it. (`report/floor_check.csv`)
+""")
+
+    w("## 2. Research question\n")
+    w("Find the **lightest feasible symmetric lay-up under an unfamiliar load distribution**, varying both the ply count and the stacking sequence. Material, planform and ply thickness are fixed, so only the ply count changes mass. The supporting question is whether a neural operator trained on a few thousand Ritz solutions earns its place against classical solvers.\n")
+
+    w("## 3. Setup\n")
+    w("Source: `config.yaml`, `results/preregistration.md`, `results/truth.json`.\n")
+    m = CFG["material"]
+    w(table(["item", "value"], [
+        ["plate", "0.5 m x 0.25 m, all edges simply supported, thin-plate (Kirchhoff) theory"],
+        ["material", f"carbon/epoxy: E1 {m['E1']/1e9:.0f} GPa, E2 {m['E2']/1e9:.1f} GPa, G12 {m['G12']/1e9:.2f} GPa, density {m['rho']:.0f} kg/m3"],
+        ["lay-up", "symmetric, ply 0.125 mm, angles 0/±45/90, 6 to 20 plies"],
+        ["search space", f"{truth['stacks']:,} stacks, {truth['unique_plates']:,} unique plates"],
+        ["limits", "worst deflection ≤ 1.06 mm over 20 design loads; first frequency ≥ 90 Hz"],
+        ["training set", "2,000 lay-ups x 40 loads; validation 200 x 10"],
+        ["held out", "B1: 20 plies; B2: ξ1 ≥ 0.3 lay-ups; H1-H6: load families never trained on"],
+        ["seeds", "3 per model (preregistered: 5); the h³ ablation has 1"],
+        ["training hardware", "laptop CPU (AMD Ryzen 9 5900HX) and Kaggle Tesla T4; per run in section 7"],
+        ["timing hardware", "AMD Ryzen 9 5900HX, 31.4 GB RAM; queries and data generation on 1 thread"]]))
+    w("""**Model versions**
+
+""" + table(["name", "what it is"], [
+        ["V0", "plain DeepONet: a network reads load and lay-up, a second network gives the spatial basis"],
+        ["V1", "DeepONet made linear in the load, as the physics is"],
+        ["V2", "physics-built operator: exact load projection and Ritz basis; the network predicts only a 144 x 144 correction to the compliance matrix"],
+        ["V3", "V2 trained on potential energy instead of on solutions"],
+        ["V2noh", "ablation: V2 without the exact h⁻³ thickness factor"],
+        ["FREQ", "small network for the first frequency"],
+        ["full / hold", "*full* trains over all regions; *hold* never sees B1 or B2 lay-ups"]]))
+
+    w("## 4. Results: accuracy\n")
+    w("### 4.1 Main results table\n")
+    w("Mean ± sample standard deviation over seeds; reference is Ritz P = 12. Source: `all_seeds/summary_fields.csv`, `summary_decisions.csv`, `design_runs.csv`.\n")
+    w(main_table())
+    w(f"""**Reading it.** V2 and V3 meet the preregistered lines on test A (median ≤ 1%, 95th ≤ 5%). V2 ({val('V2','full','A'):.3f}%) and V3 ({val('V3','full','A'):.3f}%) are not separable: their gap is within the seed spread of V3, and the preregistration asks for two standard deviations over five seeds. The preregistration expected V2 and V3 to pass on A and C and degrade only mildly on B2; on C that is **not** met, because of H6 (section 4.3). The large step is from V0 to V1 (building in linearity) and from V1 to V2 (building in the exact projection). The hold-out operator is the same as the full one on familiar lay-ups and clearly worse on B2 ({val('V2','hold','B2'):.2f}% against {val('V2','full','B2'):.3f}%), with a false-feasible rate above the 1% line.
+""")
+    w("### 4.2 Training curves\n")
+    w(fig("training_curves.png", "Validation loss against epoch for every run (source: runs/*/log.csv)."))
+    w("**What it shows.** V1, V2 and V3 go down steadily. V0 does not: its validation loss jumps by an order of magnitude from epoch to epoch without a downward trend, so early stopping ends it after 58 to 120 epochs. **Why it matters:** V0 did not train with this recipe (no tuning was done), so it is a weak baseline rather than a measure of what a plain DeepONet can reach. **Weakness:** V3's loss is an energy, so it is plotted shifted by 0.5 and its scale cannot be compared with the others.\n")
+    w("### 4.3 Error by test set\n")
+    w(fig("errors_by_test_set.png", "Median deflection error per model and test set; whiskers are the seed range (source: all_seeds/metrics_fields.csv)."))
+    w(f"""**What it shows.** H1, H2 and H5 are as easy as test A for the linear models. H3 (narrow patches) and H4 (line strips) hurt V1 far more than V2/V3. H6 breaks everything. **Why it matters:** V2 and V3 generalise across loads because the load enters through an exact projection, not because they learned it. **Weakness:** on H6 the reference itself differs from a P = 20 solution by {100*float(floor['C_H6']['M1_median']):.0f}% (C) and {100*float(floor['D_H6']['M1_median']):.0f}% (D), so even a perfect operator trained on P = 12 would be inaccurate there (`all_seeds/solver_truncation_floor.csv`). The operator's error is much larger than that floor.
+
+**H3 and H6 in absolute terms** (V2 full, seed 0; `report/absolute_errors.csv`):
+""")
+    w(table(["test", "median true peak (mm)", "median largest error (mm)", "worst error (mm)"],
+            [[t, f"{float(r['median_true_peak_mm']):.4f}", f"{float(r['median_max_abs_error_mm']):.4f}",
+              f"{float(r['largest_abs_error_mm']):.3f}"] for t, r in absolute.items()]))
+    w("### 4.4 Version comparison\n")
+    w(fig("version_comparison.png", "V0 to V3 on five test sets for deflection, peak deflection and failure index (source: all_seeds/metrics_fields.csv)."))
+    w(f"**What it shows.** The ranking V2/V3, then V1, then V0 holds for all three quantities on A to B2 and H3. Failure index is harder than deflection for V1 ({val('V1','full','A','M3_median'):.1f}% on A, above the 3% line) because it needs second derivatives. **Weakness:** the failure index uses in-plane stresses only.\n")
+    w("### 4.5 Predicted against true fields\n")
+    w(fig("predicted_vs_true.png", "V2 full, seed 0, on five held-out cases (source: data/test_*.npz and runs/V2_full_s0)."))
+    w("**What it shows.** Four cases are visually identical to the truth with errors below 0.5%. The H6 row is the failure: the true field is a fine ripple of a few micrometres and the prediction adds a smooth spurious bulge of similar size. **Why it matters:** the learned correction leaks low-order shape into loads it never saw.\n")
+
+    w("### 4.6 Frequency, decisions, linearity\n")
+    w("Frequency error of f1 against Ritz P = 12 (`all_seeds/summary_frequency.csv`):\n")
+    w(table(["operator", "test", "median (%)", "max (%)"], [
+        [o, t, cell(get(freq, "FREQ", o, "M4_median", test=t)), cell(get(freq, "FREQ", o, "M4_max", test=t))]
+        for o in ("full", "hold") for t in ("A", "B1", "B2")]))
+    w("The full frequency model meets the lines (median ≤ 0.5%, max ≤ 2%). The hold-out one does not on B2: its worst case is several percent.\n")
+    w("Constraint decisions near the limit, 2,000 plates within ±20% (`all_seeds/summary_decisions.csv`), and linearity (`summary_linearity.csv`):\n")
+    w(table(["model", "false-feasible (%)", "false-infeasible (%)", "scaling error", "superposition error"], [
+        [f"{v} {o}", cell(get(dec, v, o, "false_feasible")), cell(get(dec, v, o, "false_infeasible")),
+         f"{float(get(lin, v, o, 'scaling')['mean']):.1e}", f"{float(get(lin, v, o, 'superposition')['mean']):.1e}"]
+        for v, o in MODELS]))
+    w("False-feasible is the dangerous error (a failing plate called safe); the line is 1%. V2 full and V3 pass; V1 is just over the line; V0 is unusable; the hold-out V2 fails because part of the near-limit plates lie in the region it never saw. V1, V2 and V3 are linear to machine precision, V0 is not.\n")
+    w("### 4.7 h³ ablation\n")
+    w(table(["test", "V2 hold (%)", "V2noh hold (%), 1 seed"],
+            [[t, cell(get(fields, "V2", "hold", "M1_median", test=t, ref_P="12")),
+              f"{val('V2noh','hold',t):.3g}"] for t in ("A", "B1", "B2")]))
+    w(f"Removing the exact thickness factor hurts most when extrapolating to 20 plies (B1: {val('V2noh','hold','B1'):.2f}% against {val('V2','hold','B1'):.3f}%). On B2 the two are comparable. With one seed this is an indication, not a measurement of the effect.\n")
+    w("### 4.8 Where it breaks\n")
+    w("Median deflection error of V2 full, seed 0, against Ritz P = 20 (`all_seeds/breaking_points.csv`):\n")
+    w(table(["ladder", "value", "error (%)"], [
+        [r["ladder"], r["value"], f"{100*float(r['median_rel_l2']):.3g}"] for r in breaks
+        if (r["variant"], r["op"], r["seed"]) == ("V2", "full", "0")]))
+    w("Narrower patches raise the error gently. Amplitude has no effect (linearity). Cosine modes of 6 and above break it: training loads only contain modes up to 4.\n")
+
+    w("## 5. Design verification\n")
+    w("The exhaustive sweep gives the true answer at each load level λ (scale of the 17 random design loads). Source: `report/true_optima.json`.\n")
+    w(table(["λ", "lightest plies", "mass (kg)", "best half-stack, outer first", "worst w (mm)", "f1 (Hz)"],
+            [[l, o["plies"], f"{o['mass_kg']:.3f}", o["half_stack"], f"{o['w_mm']:.4f}", f"{o['f1_Hz']:.1f}"]
+             for l, o in optima.items()]))
+    w(fig("design_result.png", "Operator-found lay-up against the true lightest one, mean over seeds (source: all_seeds/design_verification.csv, report/true_optima.json)."))
+    rows = []
+    for v, o in MODELS:
+        run = "D1" if o == "full" else "D2"
+        rs = [r for r in design if r["variant"] == v and r["run"] == run]
+        rows.append([f"{v} {o}", f"{sum(r['found_plies'] == r['true_plies'] for r in rs)}/{len(rs)}",
+                     f"{np.mean([int(r['rechecks']) for r in rs]):.0f}"])
+    w(table(["model", "searches with the true ply count", "mean Ritz re-checks"], rows))
+    w(f"""**Independent check.** All returned lay-ups were re-solved with a finite-element code, a sine-basis Ritz code and Ritz P = 20 (`all_seeds/design_verification.csv`, {len(verify)} rows). {fe_pass} of {len(verify)} pass the limits under FE. The largest difference in worst deflection from Ritz P = 12 is {100*fe_gap:.2f}% (FE), {100*sine_gap:.2f}% (sine) and {100*p20_gap:.2f}% (P = 20).
+
+**Weakness.** The search re-checks the operator's best 300 plates per ply count with Ritz, so the operator only has to *rank* well enough; success here does not mean its values could be trusted unchecked. At λ = 0.25 the held-out loads never govern the optimum (preregistration), so the higher rungs are the ones that test unfamiliar loads.
+""")
+    w(anim("design_search", "The search: every lay-up of the sweep in grey, the feasible band in green, the operator's candidates and Ritz re-checks by ply count, and the final pick on the true optimum."))
+
+    w("## 6. Break-even\n")
+    w("One *plate query* is one lay-up against 20 loads: deflection fields and first frequency (ply stresses left out for all methods). The same 200 test A plates were used for all methods. Source: `timing/timing_per_plate.csv`, `breakeven.csv`, `per_epoch.csv`, `timing.json`.\n")
+    w(table(["method", "mode", "median time per plate (ms)"],
+            [[r["method"], r["mode"], f"{1e3*float(r['median_s']):.3f}"] for r in timing]))
+    one = be_rows("all on laptop", "batch of 200", "FE")
+    w(table(["one-off cost", "seconds"], [
+        ["data generation (train + validation), laptop, 1 thread", f"{float(one['data_s']):.1f}"],
+        [f"V2 training, laptop: {per_epoch['V2_full_s0']['median_s_per_epoch']} s/epoch x 300", f"{float(one['V2_train_s']):,.0f}"],
+        ["FREQ training, laptop", f"{float(one['FREQ_train_s']):.0f}"],
+        [f"(V2 training on a T4 instead: {tmeta['t4_V2_s_per_epoch']} s/epoch x 300)", f"{300*tmeta['t4_V2_s_per_epoch']:,.0f}"]]))
+    w("**Queries needed to pay back:**\n")
+    w(breakeven_table())
+    w(f"If V2 is trained on a T4 instead, the one-off cost falls about five times and so does every finite break-even count (second row); query times stay those of the laptop.\n")
+    w(fig("breakeven.png", "Cumulative cost against number of queries (source: timing/breakeven.csv)."))
+    w(f"""**Operator against Ritz, plainly:** one plate at a time it is slower ({single_op:.2f} ms against {single_ritz:.2f} ms) and never pays back.
+
+**Why.** Ritz on a rectangle is a single 144 x 144 solve. V2 spends its time predicting a 144 x 144 matrix, which costs about as much. Batching shares that work ({batch_op:.2f} ms per plate against {batch_ritz:.2f} ms for batched Ritz). Ritz only covers simple geometries, whereas an operator can learn from any solver, so the fair comparison for a complex part is against FE ({fe_ms:.0f} ms per plate here). That case was **not tested**: V2 is itself built on the Ritz basis, so another geometry would need a different trunk and would likely lose some of this accuracy.
+
+**Weaknesses.** FE used a fine 64 x 32 mesh; a coarser mesh would be faster and move the FE break-even up. Training ran on 8 threads, queries on 1. Times are medians on one laptop.
+""")
+
+    w("## 7. Training cost per run\n")
+    w("Cost = median seconds per epoch x epochs trained (`timing/per_epoch.csv`). Raw wall-clock totals are not used.\n")
+    w(table(["run", "machine", "epochs", "median s/epoch", "cost (s)"],
+            [[r["run"], r["device"], r["epochs"], r["median_s_per_epoch"], r["cost_s"]] for r in per_epoch.values()]))
+
+    w("## 8. Does the 90 Hz floor rule out any lay-up?\n")
+    w(f"Many lay-ups are below 90 Hz on their own (for example {int(low14['below_90Hz']):,} of the {int(low14['stacks']):,} 14-ply stacks), but **the number that meet the deflection limit and fail only the frequency floor is {rejected}**, over all ply counts and load levels (`report/floor_check.csv`). The design problem is a deflection problem.\n")
+
+    w("## 9. Watching it work\n")
+    w(anim("neural_operator_at_work", "Pressure load, network activations, predicted correction matrix, operator and true deflection, ply failure index, and the stack being improved one ply angle at a time at 14 plies."))
+    w(anim("operator_vs_solver", "Six held-out lay-ups with held-out load patterns: true field, prediction, error and solve times."))
+    w(anim("layup_morph", "Deflection as plies are added, for three stacking patterns, truth beside prediction."))
+    if (REP / "figures" / "explorer_still.png").exists():
+        w("[![explorer](figures/explorer_still.png)](explorer.html)\n\n*Interactive [explorer](explorer.html): choose a lay-up and a test load. It runs the V2 weights and a Ritz solver directly in the browser (no ONNX, no precomputed grid).*\n")
+
+    w("## 10. Limitations and honest caveats\n")
+    w("""- **Mixed hardware:** four seed-0 runs were trained on the laptop CPU, the rest on Kaggle T4s.
+- **V0 stopped early** (58 to 120 epochs), as did V3 seed 0 (147). V0 results describe this training recipe, not the architecture's limit.
+- **Three seeds, not the preregistered five;** the h³ ablation has one.
+- **Break-even was redefined after seeing results:** per-epoch training cost from seed 0 instead of the longest of five seeds, a query without the ply index, and an added T4 row. See `results/exploratory.md`.
+- **Physics:** thin-plate linear theory, in-plane stresses, one plate, one material, one boundary condition. The optimum has w/h above 0.5, where geometric nonlinearity starts to matter.
+- **Loads finer than the 32 x 16 cell grid are not seen.**
+- **V2/V3 load generalisation is by construction**, not learned.
+""")
+    w("## 11. Next steps\n")
+    w("""1. Fix the fine-wavelength failure: add cosine modes up to 8 to training, or zero the correction for high modes, and re-test H6 (with a P = 20 reference).
+2. Test the claim that matters for the operator: a geometry Ritz cannot handle (cut-out, stiffener), trained from FE.
+3. Finish seeds 3 and 4 and repeat the h³ ablation.
+4. Add geometric nonlinearity, where classical solves become expensive.
+""")
+    text = "\n".join(md)
+    (REP / "report.md").write_text(text, encoding="utf-8", newline="\n")
+    html(text)
+
+
+def html(text):
+    body = MarkdownIt("commonmark").enable("table").render(text)
+
+    def embed(m):
+        data = base64.b64encode((REP / m.group(1)).read_bytes()).decode()
+        return f'src="data:image/png;base64,{data}"'
+
+    body = re.sub(r'src="((?:figures|animations)/[^"]+\.png)"', embed, body)
+    css = ("body{font:15px/1.55 system-ui,sans-serif;max-width:1000px;margin:30px auto;padding:0 16px}"
+           "img{max-width:100%;border:1px solid #ddd}table{border-collapse:collapse;margin:12px 0;"
+           "display:block;overflow-x:auto;font-size:13px}td,th{border:1px solid #ccc;padding:4px 8px}"
+           "th{background:#f2f2f2}h2{border-bottom:1px solid #ccc;margin-top:36px}")
+    (REP / "report.html").write_text(
+        f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Laminate neural-operator '
+        f'pilot report</title><style>{css}</style></head><body>{body}</body></html>', encoding="utf-8")
+    print("wrote report.md, report.html")
+
+
+if __name__ == "__main__":
+    build()
