@@ -210,6 +210,33 @@ The exhaustive sweep gives the true answer at each load level λ (scale of the 1
 
 *The search: every lay-up of the sweep in grey, the feasible band in green, the operator's candidates and Ritz re-checks by ply count, and the final pick on the true optimum. [Open the animation](animations/design_search.gif).*
 
+## 5a. Balanced lay-ups
+
+Balanced means the half-stack has as many +45 plies as -45 plies. The exhaustive sweep (`data/truth.npz`) already holds w and f1 for every plate, so the balanced optima are a filter, not a new solve (`balanced/balanced_optima.py`, `balanced/balanced_optima.csv`). Same limits and design loads as section 5.
+
+| λ | balanced: plies | balanced half-stack, outer first | w (mm) | f1 (Hz) | unbalanced half-stack | w (mm) | f1 (Hz) | feasible stacks that are balanced |
+|---|---|---|---|---|---|---|---|---|
+| 0.25 | 14 | 90 90 45 -45 -45 45 90 | 1.0008 | 130.2 | 90 90 -45 45 45 45 45 | 1.0005 | 130.1 | 221 of 902 |
+| 0.5 | 16 | 45 90 -45 -45 45 90 -45 45 | 0.7987 | 138.5 | 45 90 -45 -45 45 90 -45 -45 | 0.7987 | 138.5 | 7,640 of 37,338 |
+| 0.75 | 18 | 90 45 -45 45 -45 -45 45 45 -45 | 0.8414 | 156.2 | 90 45 -45 45 -45 -45 45 45 -45 | 0.8414 | 156.2 | 25,772 of 132,026 |
+| 1.0 | 20 | 90 45 45 -45 -45 -45 -45 90 45 45 | 0.8179 | 173.3 | 45 90 -45 45 -45 90 -45 -45 90 -45 | 0.8179 | 173.1 | 110,243 of 600,775 |
+
+- λ = 0.25: the lightest balanced lay-up has 14 plies, the same as the unbalanced optimum (14); its worst deflection is 1.0008 mm against 1.0005 mm (+0.029%), f1 130.2 Hz against 130.1 Hz, and 221 of the 902 feasible stacks at that ply count are balanced (`balanced/balanced_optima.csv`).
+- λ = 0.5: the lightest balanced lay-up has 16 plies, the same as the unbalanced optimum (16); its worst deflection is 0.7987 mm against 0.7987 mm (+0.003%), f1 138.5 Hz against 138.5 Hz, and 7,640 of the 37,338 feasible stacks at that ply count are balanced (`balanced/balanced_optima.csv`).
+- λ = 0.75: the lightest balanced lay-up has 18 plies, the same as the unbalanced optimum (18); its worst deflection is 0.8414 mm against 0.8414 mm (+0.000%), f1 156.2 Hz against 156.2 Hz, and 25,772 of the 132,026 feasible stacks at that ply count are balanced (`balanced/balanced_optima.csv`).
+- λ = 1.0: the lightest balanced lay-up has 20 plies, the same as the unbalanced optimum (20); its worst deflection is 0.8179 mm against 0.8179 mm (+0.000%), f1 173.3 Hz against 173.1 Hz, and 110,243 of the 600,775 feasible stacks at that ply count are balanced (`balanced/balanced_optima.csv`).
+
+**Operator search restricted to balanced stacks** (V2 full, seeds 0 to 2; `balanced/design_balanced_runs.csv`, `balanced/design_balanced_verification.csv`). Every returned stack was re-solved with FE 64x32, FE 32x16, sine Ritz and Ritz P = 20.
+
+| λ | true balanced plies | searches finding it | plates scored | Ritz re-checks | feasible under FE | max FE vs Ritz P=12, w (%) | max Ritz P=20 vs P=12, w (%) | returned stack balanced |
+|---|---|---|---|---|---|---|---|---|
+| 0.25 | 14 | 3/3 | 4546 | 942 | 3/3 | 0.02 | 0.02 | 3/3 |
+| 0.5 | 16 | 3/3 | 16598 | 1242 | 3/3 | 0.01 | 0.01 | 3/3 |
+| 0.75 | 18 | 3/3 | 60700 | 1542 | 3/3 | 0.01 | 0.01 | 3/3 |
+| 1.0 | 20 | 3/3 | 217574 | 1842 | 3/3 | 0.01 | 0.01 | 3/3 |
+
+The returned stacks and per-solver numbers are in `balanced/design_balanced_verification.csv`.
+
 ## 6. Break-even
 
 One *plate query* is one lay-up against 20 loads: deflection fields and first frequency (ply stresses left out for all methods). The same 200 test A plates were used for all methods. Source: `timing/timing_per_plate.csv`, `breakeven.csv`, `per_epoch.csv`, `timing.json`.

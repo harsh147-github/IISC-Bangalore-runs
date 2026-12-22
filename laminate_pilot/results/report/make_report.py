@@ -278,6 +278,34 @@ def build():
 """)
     w(anim("design_search", "The search: every lay-up of the sweep in grey, the feasible band in green, the operator's candidates and Ritz re-checks by ply count, and the final pick on the true optimum."))
 
+    BO = read(RES / "balanced" / "balanced_optima.csv")
+    BR = read(RES / "balanced" / "design_balanced_runs.csv")
+    BV = read(RES / "balanced" / "design_balanced_verification.csv")
+    w("## 5a. Balanced lay-ups\n")
+    w("Balanced means the half-stack has as many +45 plies as -45 plies. The exhaustive sweep (`data/truth.npz`) already holds w and f1 for every plate, so the balanced optima are a filter, not a new solve (`balanced/balanced_optima.py`, `balanced/balanced_optima.csv`). Same limits and design loads as section 5.\n")
+    w(table(["λ", "balanced: plies", "balanced half-stack, outer first", "w (mm)", "f1 (Hz)", "unbalanced half-stack", "w (mm)", "f1 (Hz)", "feasible stacks that are balanced"],
+            [[r["lambda"], r["balanced_plies"], r["balanced_half_stack"], f"{float(r['balanced_worst_w_mm']):.4f}", f"{float(r['balanced_f1_Hz']):.1f}",
+              r["unbalanced_half_stack"], f"{float(r['unbalanced_worst_w_mm']):.4f}", f"{float(r['unbalanced_f1_Hz']):.1f}",
+              f"{int(r['balanced_feasible_stacks']):,} of {int(r['unbalanced_feasible_stacks']):,}"] for r in BO]))
+    for r in BO:
+        dw = 100 * (float(r["balanced_worst_w_mm"]) / float(r["unbalanced_worst_w_mm"]) - 1)
+        same = r["balanced_plies"] == r["unbalanced_plies"]
+        w(f"- λ = {r['lambda']}: the lightest balanced lay-up has {r['balanced_plies']} plies, "
+          f"{'the same as' if same else 'not the same as'} the unbalanced optimum ({r['unbalanced_plies']}); its worst deflection is {float(r['balanced_worst_w_mm']):.4f} mm against {float(r['unbalanced_worst_w_mm']):.4f} mm ({dw:+.3f}%), "
+          f"f1 {float(r['balanced_f1_Hz']):.1f} Hz against {float(r['unbalanced_f1_Hz']):.1f} Hz, and {int(r['balanced_feasible_stacks']):,} of the {int(r['unbalanced_feasible_stacks']):,} feasible stacks at that ply count are balanced (`balanced/balanced_optima.csv`).")
+    w("")
+    w("**Operator search restricted to balanced stacks** (V2 full, seeds 0 to 2; `balanced/design_balanced_runs.csv`, `balanced/design_balanced_verification.csv`). Every returned stack was re-solved with FE 64x32, FE 32x16, sine Ritz and Ritz P = 20.\n")
+    rows = []
+    for lam in ("0.25", "0.5", "0.75", "1.0"):
+        rs = [r for r in BR if r["lambda"] == lam]
+        vs = [v for v in BV if v["lambda"] == lam]
+        rows.append([lam, rs[0]["true_balanced_plies"], f"{sum(r['found_plies'] == r['true_balanced_plies'] for r in rs)}/{len(rs)}",
+                     rs[0]["plates_scored"], rs[0]["rechecks"], f"{sum(v['fe_feasible'] == 'True' for v in vs)}/{len(vs)}",
+                     f"{100 * max(abs(float(v['fe64_w_mm']) / float(v['ritz12_w_mm']) - 1) for v in vs):.2f}",
+                     f"{100 * max(abs(float(v['ritz20_w_mm']) / float(v['ritz12_w_mm']) - 1) for v in vs):.2f}",
+                     f"{sum(r['balanced_check'] == 'True' for r in rs)}/{len(rs)}"])
+    w(table(["λ", "true balanced plies", "searches finding it", "plates scored", "Ritz re-checks", "feasible under FE", "max FE vs Ritz P=12, w (%)", "max Ritz P=20 vs P=12, w (%)", "returned stack balanced"], rows))
+    w("The returned stacks and per-solver numbers are in `balanced/design_balanced_verification.csv`.\n")
     w("## 6. Break-even\n")
     w("One *plate query* is one lay-up against 20 loads: deflection fields and first frequency (ply stresses left out for all methods). The same 200 test A plates were used for all methods. Source: `timing/timing_per_plate.csv`, `breakeven.csv`, `per_epoch.csv`, `timing.json`.\n")
     w(table(["method", "mode", "median time per plate (ms)"],
