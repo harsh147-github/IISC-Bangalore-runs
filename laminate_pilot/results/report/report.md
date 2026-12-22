@@ -74,7 +74,7 @@ Mean ± sample standard deviation over seeds; reference is Ritz P = 12. Source: 
 
 *Median deflection error per model and test set; whiskers are the seed range (source: all_seeds/metrics_fields.csv).*
 
-**What it shows.** H1, H2 and H5 are as easy as test A for the linear models. H3 (narrow patches) and H4 (line strips) hurt V1 far more than V2/V3. H6 breaks everything. **Why it matters:** V2 and V3 generalise across loads because the load enters through an exact projection, not because they learned it. **Weakness:** on H6 the reference itself differs from a P = 20 solution by 9% (C) and 13% (D), so even a perfect operator trained on P = 12 would be inaccurate there (`all_seeds/solver_truncation_floor.csv`). The operator's error is much larger than that floor.
+**What it shows.** H1, H2 and H5 are about as easy as test A for V1, V2 and V3: the ratio of their median error to the test A error (preregistered M6; flag above 3) is 0.63 to 1.59 over C and D (`report/sentence_checks.csv`). H3 (narrow patches) and H4 (line strips) raise the error of every model: M6 ratio 38 to 61 for V1, 4.0 to 19.2 for V2 and 2.0 to 7.7 for V3, so only V1 is far past the flag of 3 in relative terms; V1's median error is 38 to 140 times V2's (`report/sentence_checks.csv`). H6 breaks everything. **Why it matters:** V2 and V3 generalise across loads because the load enters through an exact projection, not because they learned it. **Weakness:** on H6 the reference itself differs from a P = 20 solution by 9% (C) and 13% (D), so even a perfect operator trained on P = 12 would be inaccurate there (`all_seeds/solver_truncation_floor.csv`). The operator's error is much larger than that floor.
 
 **H3 and H6 in absolute terms** (V2 full, seed 0; `report/absolute_errors.csv`):
 
@@ -99,7 +99,7 @@ Mean ± sample standard deviation over seeds; reference is Ritz P = 12. Source: 
 
 *V0 to V3 on five test sets for deflection, peak deflection and failure index (source: all_seeds/metrics_fields.csv).*
 
-**What it shows.** The ranking V2/V3, then V1, then V0 holds for all three quantities on A to B2 and H3. Failure index is harder than deflection for V1 (4.5% on A, above the 3% line) because it needs second derivatives. **Weakness:** the failure index uses in-plane stresses only.
+**What it shows.** The order V2 and V3 better than V1 better than V0 holds in 14 of 15 cells (3 quantities x 5 test sets); the exception is C_H6 M3_median (V0 / V1 / V2 / V3 = 343.8 / 710.6 / 60.01 / 14.08 %) (`report/sentence_checks.csv`). Failure index is harder than deflection for V1 (4.5% on A, above the 3% line) because it needs second derivatives. **Weakness:** the failure index uses in-plane stresses only.
 
 ### 4.5 Predicted against true fields
 
@@ -107,7 +107,7 @@ Mean ± sample standard deviation over seeds; reference is Ritz P = 12. Source: 
 
 *V2 full, seed 0, on five held-out cases (source: data/test_*.npz and runs/V2_full_s0).*
 
-**What it shows.** Four cases are visually identical to the truth with errors below 0.5%. The H6 row is the failure: the true field is a fine ripple of a few micrometres and the prediction adds a smooth spurious bulge of similar size. **Why it matters:** the learned correction leaks low-order shape into loads it never saw.
+**What it shows.** 4 of the 5 cases have a relative L2 error below 0.5% (A 0.111%, C_H3 0.420%, D_H4 0.384%, D_H5 0.026%); the fifth is C_H6 at 187% (`report/sentence_checks.csv`). The H6 row is the failure: the true field is a fine ripple of a few micrometres and the prediction adds a smooth spurious bulge of similar size. **Why it matters:** the learned correction leaks low-order shape into loads it never saw.
 
 ### 4.6 Frequency, decisions, linearity
 
@@ -238,6 +238,17 @@ One *plate query* is one lay-up against 20 loads: deflection fields and first fr
 
 If V2 is trained on a T4 instead, the one-off cost falls about five times and so does every finite break-even count (second row); query times stay those of the laptop.
 
+**Break-even as preregistered, next to the adjusted definition used above** (`timing/breakeven_preregistered.csv`, `timing/breakeven.csv`):
+
+| quantity | preregistered | adjusted (this report) |
+|---|---|---|
+| C_data | 20.0 s (generation time on file, `generation_times.json`) | 15.4 s (re-timed, 1 thread) |
+| C_train | longest of 5 seeds + longest FREQ; only 3 seeds exist: 5880 + 30 s | seed 0: 5880 + 30 s |
+| query returns | w, peak ply index, f1 | w and f1 |
+| reference | Ritz at P = 6 and P = 12; FE | Ritz P = 12; FE |
+| c_ref, c_op | not measured with the ply index; P = 6 not measured | measured (table above) |
+| N* | not computable: needs c_op and c_ref with the ply index, and R1 at P = 6; not estimated | 13,594 against FE, never against Ritz (single plate) |
+
 ![Cumulative cost against number of queries (source: timing/breakeven.csv).](figures/breakeven.png)
 
 *Cumulative cost against number of queries (source: timing/breakeven.csv).*
@@ -305,7 +316,7 @@ Many lay-ups are below 90 Hz on their own (for example 2,362 of the 16,384 14-pl
 - **V0 stopped early** (58 to 120 epochs), as did V3 seed 0 (147). V0 results describe this training recipe, not the architecture's limit.
 - **Three seeds, not the preregistered five;** the h³ ablation has one.
 - **Break-even was redefined after seeing results:** per-epoch training cost from seed 0 instead of the longest of five seeds, a query without the ply index, and an added T4 row. See `results/exploratory.md`.
-- **Physics:** thin-plate linear theory, in-plane stresses, one plate, one material, one boundary condition. The optimum has w/h above 0.5, where geometric nonlinearity starts to matter.
+- **Physics:** thin-plate linear theory, in-plane stresses, one plate, one material, one boundary condition. w/h (worst deflection over thickness) is 0.33 to 0.58 over all 128 rows of `report/wh_ratios.csv`; 33 of them exceed 0.5, so part of the design space is in the range where geometric nonlinearity begins to matter.
 - **Loads finer than the 32 x 16 cell grid are not seen.**
 - **V2/V3 load generalisation is by construction**, not learned.
 

@@ -51,6 +51,37 @@ truth = js(RES / "truth.json")
 optima = js(REP / "true_optima.json")
 floor90 = read(REP / "floor_check.csv")
 absolute = {r["test"]: r for r in read(REP / "absolute_errors.csv")}
+SC = read(REP / "sentence_checks.csv")
+WH = [float(r["w_over_h"]) for r in read(REP / "wh_ratios.csv")]
+PRE = read(TIM / "breakeven_preregistered.csv")
+
+
+def _sc(sentence, model=None):
+    return [r for r in SC if r["sentence"] == sentence and (model is None or r["model"] == model)]
+
+
+_e = _sc("4.3 H1/H2/H5 as easy as A")
+_e_r = [float(r["ratio"]) for r in _e]
+S1 = (f"H1, H2 and H5 are about as easy as test A for V1, V2 and V3: the ratio of their median error to the test A error "
+      f"(preregistered M6; flag above 3) is {min(_e_r):.2f} to {max(_e_r):.2f} over C and D (`report/sentence_checks.csv`).")
+_h = {m: [float(r["ratio"]) for r in SC if r["sentence"] == "4.3 H3/H4 hurt V1 more" and r["model"] == m and r["ratio"] != ""] for m in ("V1", "V2", "V3")}
+_q = [float(r["value_pct"]) for r in SC if r["sentence"] == "4.3 H3/H4 hurt V1 more" and r["model"] == "V1 / V2"]
+S2 = (f"H3 (narrow patches) and H4 (line strips) raise the error of every model: M6 ratio {min(_h['V1']):.0f} to {max(_h['V1']):.0f} for V1, "
+      f"{min(_h['V2']):.1f} to {max(_h['V2']):.1f} for V2 and {min(_h['V3']):.1f} to {max(_h['V3']):.1f} for V3, so only V1 is far past the flag of 3 "
+      f"in relative terms; V1's median error is {min(_q):.0f} to {max(_q):.0f} times V2's (`report/sentence_checks.csv`).")
+_rk = [r for r in SC if r["sentence"] == "4.4 ranking V2/V3 < V1 < V0"]
+_bad = [r for r in _rk if r["note"] != "holds=True"]
+S3 = (f"The order V2 and V3 better than V1 better than V0 holds in {len(_rk) - len(_bad)} of {len(_rk)} cells "
+      f"(3 quantities x 5 test sets)" + ("" if not _bad else "; the exception is " + "; ".join(
+          f"{r['test']} (V0 / V1 / V2 / V3 = {r['value_pct']} %)" for r in _bad)) + " (`report/sentence_checks.csv`).")
+_c = _sc("4.5 cases below 0.5%")
+_ok = [r for r in _c if float(r["value_pct"]) < 0.5]
+S4 = (f"{len(_ok)} of the {len(_c)} cases have a relative L2 error below 0.5% (" + ", ".join(
+      f"{r['test'].split(' plate')[0]} {float(r['value_pct']):.3f}%" for r in _ok) + "); the fifth is C_H6 at "
+      + f"{float([r for r in _c if r['test'].startswith('C_H6')][0]['value_pct']):.0f}% (`report/sentence_checks.csv`).")
+_wh_hi = sum(x > 0.5 for x in WH)
+S5 = (f"w/h (worst deflection over thickness) is {min(WH):.2f} to {max(WH):.2f} over all {len(WH)} rows of `report/wh_ratios.csv`; "
+      f"{_wh_hi} of them exceed 0.5, so part of the design space is in the range where geometric nonlinearity begins to matter.")
 
 MODELS = [("V0", "full"), ("V1", "full"), ("V2", "full"), ("V3", "full"), ("V2", "hold"),
           ("V2noh", "hold")]
@@ -190,7 +221,7 @@ def build():
     w("**What it shows.** V1, V2 and V3 go down steadily. V0 does not: its validation loss jumps by an order of magnitude from epoch to epoch without a downward trend, so early stopping ends it after 58 to 120 epochs. **Why it matters:** V0 did not train with this recipe (no tuning was done), so it is a weak baseline rather than a measure of what a plain DeepONet can reach. **Weakness:** V3's loss is an energy, so it is plotted shifted by 0.5 and its scale cannot be compared with the others.\n")
     w("### 4.3 Error by test set\n")
     w(fig("errors_by_test_set.png", "Median deflection error per model and test set; whiskers are the seed range (source: all_seeds/metrics_fields.csv)."))
-    w(f"""**What it shows.** H1, H2 and H5 are as easy as test A for the linear models. H3 (narrow patches) and H4 (line strips) hurt V1 far more than V2/V3. H6 breaks everything. **Why it matters:** V2 and V3 generalise across loads because the load enters through an exact projection, not because they learned it. **Weakness:** on H6 the reference itself differs from a P = 20 solution by {100*float(floor['C_H6']['M1_median']):.0f}% (C) and {100*float(floor['D_H6']['M1_median']):.0f}% (D), so even a perfect operator trained on P = 12 would be inaccurate there (`all_seeds/solver_truncation_floor.csv`). The operator's error is much larger than that floor.
+    w(f"""**What it shows.** {S1} {S2} H6 breaks everything. **Why it matters:** V2 and V3 generalise across loads because the load enters through an exact projection, not because they learned it. **Weakness:** on H6 the reference itself differs from a P = 20 solution by {100*float(floor['C_H6']['M1_median']):.0f}% (C) and {100*float(floor['D_H6']['M1_median']):.0f}% (D), so even a perfect operator trained on P = 12 would be inaccurate there (`all_seeds/solver_truncation_floor.csv`). The operator's error is much larger than that floor.
 
 **H3 and H6 in absolute terms** (V2 full, seed 0; `report/absolute_errors.csv`):
 """)
@@ -199,10 +230,10 @@ def build():
               f"{float(r['largest_abs_error_mm']):.3f}"] for t, r in absolute.items()]))
     w("### 4.4 Version comparison\n")
     w(fig("version_comparison.png", "V0 to V3 on five test sets for deflection, peak deflection and failure index (source: all_seeds/metrics_fields.csv)."))
-    w(f"**What it shows.** The ranking V2/V3, then V1, then V0 holds for all three quantities on A to B2 and H3. Failure index is harder than deflection for V1 ({val('V1','full','A','M3_median'):.1f}% on A, above the 3% line) because it needs second derivatives. **Weakness:** the failure index uses in-plane stresses only.\n")
+    w(f"**What it shows.** {S3} Failure index is harder than deflection for V1 ({val('V1','full','A','M3_median'):.1f}% on A, above the 3% line) because it needs second derivatives. **Weakness:** the failure index uses in-plane stresses only.\n")
     w("### 4.5 Predicted against true fields\n")
     w(fig("predicted_vs_true.png", "V2 full, seed 0, on five held-out cases (source: data/test_*.npz and runs/V2_full_s0)."))
-    w("**What it shows.** Four cases are visually identical to the truth with errors below 0.5%. The H6 row is the failure: the true field is a fine ripple of a few micrometres and the prediction adds a smooth spurious bulge of similar size. **Why it matters:** the learned correction leaks low-order shape into loads it never saw.\n")
+    w("**What it shows.** " + S4 + " The H6 row is the failure: the true field is a fine ripple of a few micrometres and the prediction adds a smooth spurious bulge of similar size. **Why it matters:** the learned correction leaks low-order shape into loads it never saw.\n")
 
     w("### 4.6 Frequency, decisions, linearity\n")
     w("Frequency error of f1 against Ritz P = 12 (`all_seeds/summary_frequency.csv`):\n")
@@ -260,6 +291,16 @@ def build():
     w("**Queries needed to pay back:**\n")
     w(breakeven_table())
     w(f"If V2 is trained on a T4 instead, the one-off cost falls about five times and so does every finite break-even count (second row); query times stay those of the laptop.\n")
+    w("**Break-even as preregistered, next to the adjusted definition used above** (`timing/breakeven_preregistered.csv`, `timing/breakeven.csv`):\n")
+    pv = {r["item"]: r for r in PRE}
+    k0 = list(pv)
+    w(table(["quantity", "preregistered", "adjusted (this report)"], [
+        ["C_data", f"{float(pv[k0[0]]['value']):.1f} s (generation time on file, `generation_times.json`)", f"{float(pv[k0[1]]['value']):.1f} s (re-timed, 1 thread)"],
+        ["C_train", f"longest of 5 seeds + longest FREQ; only 3 seeds exist: {float(pv[k0[2]]['value']):.0f} + {float(pv[k0[3]]['value']):.0f} s", f"seed 0: {float(one['V2_train_s']):.0f} + {float(one['FREQ_train_s']):.0f} s"],
+        ["query returns", "w, peak ply index, f1", "w and f1"],
+        ["reference", "Ritz at P = 6 and P = 12; FE", "Ritz P = 12; FE"],
+        ["c_ref, c_op", "not measured with the ply index; P = 6 not measured", "measured (table above)"],
+        ["N*", pv[k0[-1]]["value"] + ": " + pv[k0[-1]]["status"], "13,594 against FE, never against Ritz (single plate)"]]))
     w(fig("breakeven.png", "Cumulative cost against number of queries (source: timing/breakeven.csv)."))
     w(f"""**Operator against Ritz, plainly:** one plate at a time it is slower ({single_op:.2f} ms against {single_ritz:.2f} ms) and never pays back.
 
@@ -288,7 +329,7 @@ def build():
 - **V0 stopped early** (58 to 120 epochs), as did V3 seed 0 (147). V0 results describe this training recipe, not the architecture's limit.
 - **Three seeds, not the preregistered five;** the h³ ablation has one.
 - **Break-even was redefined after seeing results:** per-epoch training cost from seed 0 instead of the longest of five seeds, a query without the ply index, and an added T4 row. See `results/exploratory.md`.
-- **Physics:** thin-plate linear theory, in-plane stresses, one plate, one material, one boundary condition. The optimum has w/h above 0.5, where geometric nonlinearity starts to matter.
+- **Physics:** thin-plate linear theory, in-plane stresses, one plate, one material, one boundary condition. @@WH@@
 - **Loads finer than the 32 x 16 cell grid are not seen.**
 - **V2/V3 load generalisation is by construction**, not learned.
 """)
@@ -298,7 +339,7 @@ def build():
 3. Finish seeds 3 and 4 and repeat the h³ ablation.
 4. Add geometric nonlinearity, where classical solves become expensive.
 """)
-    text = "\n".join(md)
+    text = "\n".join(md).replace("@@WH@@", S5)
     (REP / "report.md").write_text(text, encoding="utf-8", newline="\n")
     html(text)
 
