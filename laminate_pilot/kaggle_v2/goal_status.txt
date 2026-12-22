@@ -1,0 +1,8 @@
+Phase 1 report corrections|done
+Phase 2 balanced lay-ups|done
+Phase 3 steps 1-4 Kaggle runs + download (26 of 26)|done
+Phase 3 step 5a evaluate 5 seeds (45 runs)|done
+Phase 3 step 5b design search 5 seeds|running
+Phase 3 steps 5c-7 summarise, per-epoch, commit|todo
+Phase 4 uncertainty flags|todo
+Phase 5 report v2 + branch push|todo

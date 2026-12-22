@@ -1,0 +1,21 @@
+{
+  "id": "harshsonawane147/laminate-pilot-ablation-v0tune",
+  "title": "laminate-pilot-ablation-v0tune",
+  "code_file": "laminate-pilot-ablation-v0tune.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "harshsonawane147/laminate-pilot"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}

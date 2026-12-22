@@ -1,0 +1,9 @@
+{
+ "variant": "V2noh",
+ "op": "hold",
+ "seed": 1,
+ "best_val": 0.0064623560741354285,
+ "seconds": 1165.8982721159987,
+ "device": "cuda",
+ "threads": 2
+}

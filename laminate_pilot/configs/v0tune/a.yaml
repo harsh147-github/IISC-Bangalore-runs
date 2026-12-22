@@ -1,0 +1,84 @@
+# All constants of the pilot. Values under "design.frozen" are written by the
+# exhaustive sweep (task T4) and must not change after preregistration.
+plate: {a: 0.5, b: 0.25}            # m, x and y; all edges simply supported
+material:
+  E1: 181.0e+9
+  E2: 10.3e+9
+  G12: 7.17e+9
+  nu12: 0.28
+  rho: 1600.0
+  ply_t: 0.125e-3
+strength: {Xt: 1500.0e+6, Xc: 1500.0e+6, Yt: 40.0e+6, Yc: 246.0e+6, S: 68.0e+6}
+# Angle codes 0,1,2,3. Half-stacks are listed OUTER ply first (the anchors of
+# the theory document reproduce only with this order).
+angles: [0, 45, -45, 90]
+n_min: 3
+n_max: 10
+
+ritz: {P_ref: 12, P_base: 6, P_conv: 16, P_check: 20}
+grid: {sensor_x: 32, sensor_y: 16, out_x: 33, out_y: 17}
+
+loads:
+  q_ref: 5000.0                     # Pa, input normalisation
+  amp: [250.0, 5000.0]              # Pa
+  n_patches: [1, 4]
+  sigma: [0.030, 0.120]             # m
+  cosine_prob: 0.30
+  cosine_max_mode: 4                # field is scaled to a peak drawn from amp
+  h1_scale: 3.0
+  h3_sigma: [0.008, 0.020]
+  h4_width: 0.015
+  h6_modes: [6, 8]
+
+seeds:
+  stacks: 101
+  loads_train: 201
+  loads_val: 202
+  loads_test: 203
+  loads_design: 204
+  train: [0, 1, 2, 3, 4]
+
+splits:
+  b2_threshold: 0.3
+  b2_sign: 1                        # +1: hold out xi1>=0.3 ; -1: xi1<=-0.3
+  train_stacks: 2000
+  train_loads: 40
+  val_stacks: 200
+  val_loads: 10
+  testA_stacks: 500
+  testB_stacks: 200                 # each of B1 and B2
+  testC_stacks: 200
+  test_loads: 20
+
+design:
+  provisional: {w_lim: 1.0e-3, f_min: 90.0}
+  named_loads:
+    uniform: 1250.0
+    patches:                        # amplitude Pa, x0, y0, sigma (m)
+      - [5000.0, 0.35, 0.08, 0.040]
+      - [-5000.0, 0.15, 0.18, 0.050]
+  n_random: 17                      # H1..H6 in turn: 3,3,3,3,3,2
+  lambda_primary: 0.25              # scale applied to the 17 random loads
+  lambda_ladder: [0.25, 0.5, 0.75, 1.0]
+  freeze_rule:
+    n_half_range: [6, 8]            # optimum must have 12..16 plies
+    feasible_fraction: [0.01, 0.10] # of stacks at the optimum n
+    fallback_n_half: 7
+    fallback_fraction: 0.05
+  shortlist: 300
+  frozen: {w_lim: 0.00106, f_min: 90.0}   # T4: provisional values failed the rule; f_min kept, w_lim set to 5% feasible at n=7
+
+model:
+  p: 64
+  R: 32
+  width: 128
+  depth: 4
+
+train:
+  lr: 1.0e-4
+  lr_min: 1.0e-5
+  batch: 256
+  epochs: 300
+  patience: 40
+  lambda_kappa: 0.3
+  group_loads: 8                    # V2/V3: loads per stack in one batch

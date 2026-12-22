@@ -1,0 +1,6 @@
+{
+ "read_from": "Kaggle notebook log pages (the Kaggle CLI cannot read a running notebook's log)",
+ "read_at": "13:19",
+ "seeds34": {"total": 14, "finished": ["FREQ_full_s3","FREQ_hold_s3","V2_full_s3","V1_full_s3","V2_full_s4","V2_hold_s3","V2_hold_s4","V3_full_s3","V0_full_s3","FREQ_full_s4","FREQ_hold_s4"], "running": ["V3_full_s4","V1_full_s4"]},
+ "ablation_v0tune": {"total": 12, "finished": ["V2noh_hold_s1","V2noh_hold_s2","V2noh_hold_s3","V2noh_hold_s4","V0tune_a","V0tune_b","V0tune_c","V0tune_d"], "running": ["V0tuned_s1","V0tuned_s2"]}
+}

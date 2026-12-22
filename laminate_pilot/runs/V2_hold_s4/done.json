@@ -1,0 +1,9 @@
+{
+ "variant": "V2",
+ "op": "hold",
+ "seed": 4,
+ "best_val": 0.0011559824240950764,
+ "seconds": 1110.2410291339997,
+ "device": "cuda",
+ "threads": 2
+}
