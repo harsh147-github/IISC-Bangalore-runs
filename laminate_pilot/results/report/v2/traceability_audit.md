@@ -7,3 +7,12 @@ Method: every file path cited in report.md was extracted and compared with the f
 - Cited inputs that are not results of this goal: config.yaml (material, limits), results/truth.json and data/truth.npz (the exhaustive sweep of 1,398,080 stacks that defines the true optima; deterministic reference data, not recomputed), results/preregistration.md and results/exploratory.md (documents).
 - Computed in text, not typed: all accuracy, decision, design, flag, break-even and training-cost numbers are formatted from the CSV/JSON files above by make_report_v2.py.
 - Not changed by design: report_v1_3seeds.html / .md are the preserved 3-seed version (the goal requires keeping it); they carry the earlier figures.
+
+## Scan of typed numeric literals in make_report_v2.py (lines 150 onward)
+
+Every literal with a unit or percent sign was listed and read. All of them are fixed problem definitions or preregistered thresholds, none is a measured result:
+- limits and ply set: 1.06 mm, 90 Hz, 0.125 mm, 6 to 20 plies, 20 design loads (config.yaml);
+- data design: 2,000 lay-ups x 40 loads, validation 200 x 10, 2,000 near-limit plates within ±20% (config.yaml, src/evaluate.py defaults);
+- preregistered pass lines: median ≤ 1% and 95th ≤ 5% (A), false-feasible 1%, M6 flag 3, frequency 0.5% / 2% (results/preregistration.md);
+- method constants: 300 re-checked plates per ply count (src/design.py), FE mesh 64 x 32, 8 training threads (runs/V2_full_s0/done.json), 5 seeds.
+No measured number (error, rate, time, count of runs) is typed in the script; those are all formatted from the CSV/JSON files listed above.
