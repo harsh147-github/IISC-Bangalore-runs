@@ -6,7 +6,7 @@ Method: every file path cited in report.md was extracted and compared with the f
 - report/floor_check.csv was regenerated in this goal by make_figures_5seeds.py; its content is byte-identical to the earlier file, so git shows no change.
 - Cited inputs that are not results of this goal: config.yaml (material, limits), results/truth.json and data/truth.npz (the exhaustive sweep of 1,398,080 stacks that defines the true optima; deterministic reference data, not recomputed), results/preregistration.md and results/exploratory.md (documents).
 - Computed in text, not typed: all accuracy, decision, design, flag, break-even and training-cost numbers are formatted from the CSV/JSON files above by make_report_v2.py.
-- Version 1 removed from the branch at the user's instruction: report_v1_3seeds.html / .md and report_v1_3seeds_original.html / .md were deleted from fixes-22dec so that report v2 is the only report. They remain in git history (earlier commits, including main) and as untracked local copies in results/report/. This replaces the goal text's requirement to keep report_v1_3seeds.html.
+- Version 1 removed from the branch at the user's instruction: report_v1_3seeds.html / .md and report_v1_3seeds_original.html / .md were deleted from fixes-22dec so that report v2 is the only report. They remain in git history (earlier commits of this branch, e.g. 2a2ae72; main has the first 3-seed report as report.html) and as untracked local copies in results/report/. This replaces the goal text's requirement to keep report_v1_3seeds.html.
 
 ## Scan of typed numeric literals in make_report_v2.py (lines 150 onward)
 
