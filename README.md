@@ -29,6 +29,17 @@ the optimisation history.*
 Three seeds per model (the preregistration asks for five). Every number is in
 [laminate_pilot/results/](laminate_pilot/results/).
 
+## Video: from a blank network to the lightest plate (2 min 54 s)
+
+[`neural_operator_story.mp4`](laminate_pilot/results/video/neural_operator_story.mp4) (download or open on GitHub) shows, from recorded data:
+
+1. **Training from a random start.** V1 (60 epochs) and V2 (40 epochs) are re-trained on this laptop with the repository's own loss, optimiser and batching. After each snapshot you see the loss falling, the predicted deflection against the truth for held-out plates (centre-lines converge onto the dashed truth), 300 unseen cases moving onto the diagonal, and V2's 144 x 144 correction matrix filling in. These are compressed runs; the published ones use 300 epochs.
+2. **Data through the trained network:** load, 144 modal forces, lay-up numbers, the four hidden layers, the correction matrix, coefficients and deflection, for several lay-ups with the same weights.
+3. **Inference over everything:** the trained V2 operator scored all 1,179,122 distinct plates (1,398,080 stacks) under the 20 design loads in 227 s on 8 threads, with a live plates/s and stacks/s counter next to what Ritz and FE would take at their measured single-plate speeds. At 14 plies the operator flags 850 plates feasible; Ritz says 856, and the operator wrongly calls none feasible.
+4. **Lock and move:** at 14 plies, one ply position at a time, try each of the four angles, keep the best, lock it, move on. This reads the operator's scores of all 16,384 stacks and ends on the stack that Ritz confirms (1.0005 mm, 130.1 Hz). It is a way of reading the ranking; the published search ranks every plate at the chosen ply count and re-solves the best 300.
+
+Rebuild: `python results/video/record_training.py V1 60`, `... V2 40`, `python results/video/sweep_all.py`, `python results/video/make_video.py`, `bash results/video/concat.sh` (needs `pip install imageio imageio-ffmpeg`).
+
 ## The problem
 
 - Plate: thin (Kirchhoff) theory, all edges simply supported. Carbon/epoxy, E1 181 GPa, E2 10.3 GPa.

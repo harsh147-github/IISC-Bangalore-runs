@@ -22,3 +22,6 @@ laminate_pilot/runs/**
 laminate_pilot/runs_backup/
 *.zip
 laminate_pilot/results/all_seeds/progress.ps1
+!laminate_pilot/results/video/neural_operator_story.mp4
+laminate_pilot/results/video/cache/
+laminate_pilot/results/video/scene_*.mp4
