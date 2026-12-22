@@ -1,0 +1,16 @@
+{
+ "chosen": "a",
+ "best_val": {
+  "a": 0.19923063492774964,
+  "b": 0.3324231722354889,
+  "c": 0.38852295899391176,
+  "d": 0.42952545261383057
+ },
+ "rule": "lowest best validation loss, seed 0",
+ "settings": {
+  "a": "lr 1e-4 cosine to 1e-5",
+  "b": "lr 1e-4 constant",
+  "c": "lr 3e-4 cosine to 1e-5",
+  "d": "lr 3e-4 constant"
+ }
+}

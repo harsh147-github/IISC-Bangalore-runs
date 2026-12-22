@@ -1,0 +1,10 @@
+item,value,unit,file,status
+"C_data, full operator (train_full + val_full)",19.96819319999986,s,data/generation_times.json,computed; generation was recorded when the data were built (core count not recorded in the file)
+"C_data, re-timed single thread (train_full + val_full)",15.427860699997836,s,results/timing/timing.json,computed (adjusted definition)
+"C_train, longest of the seeds on disk for V2 full (seeds 0,1,2,3,4; preregistered: 5)",5880.0,s,results/timing/per_epoch_5seeds.csv,computed as median s/epoch x epochs; five seeds on disk; machines differ between seeds (see per_epoch_5seeds.csv)
+"C_train, longest FREQ full run",30.0,s,results/timing/per_epoch_5seeds.csv,computed
+"c_op, query returning w, peak ply index and f1",,s,,NOT MEASURED: only w and f1 were timed
+c_ref R1 (Ritz) at P = 12 with peak ply index,,s,,NOT MEASURED: stress recovery was excluded from the Ritz timing
+c_ref R1 (Ritz) at P = 6,,s,,NOT MEASURED: only P = 12 was timed
+"c_ref R2 (FE), preregistered omits stress recovery",0.4383575000028941,s,results/timing/timing_per_plate.csv,"available (FE 64x32, w and f1)"
+N* preregistered,not computable,plate queries,,"needs c_op and c_ref with the ply index, and R1 at P = 6; not estimated"

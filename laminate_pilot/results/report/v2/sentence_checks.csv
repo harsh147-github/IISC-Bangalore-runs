@@ -1,0 +1,55 @@
+sentence,model,test,value_pct,reference_pct,ratio,note
+4.3 H1/H2/H5 as easy as A,V1,C_H1,0.38452366176119057,0.3772290824684151,1.0193372664828573,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V1,D_H1,0.5593350436409696,0.3772290824684151,1.482746346015891,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V1,C_H2,0.3832836141925933,0.3772290824684151,1.0160500131234849,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V1,D_H2,0.5729292864088603,0.3772290824684151,1.518783447606617,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V1,C_H5,0.230362128143101,0.3772290824684151,0.6106690572097896,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V1,D_H5,0.3711558921300523,0.3772290824684151,0.9839005245867508,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V2,C_H1,0.03351122392625486,0.03287048071792372,1.0194929673779232,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V2,D_H1,0.05328848352687921,0.03287048071792372,1.6211653241147124,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V2,C_H2,0.03334439407042998,0.03287048071792372,1.0144175972530831,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V2,D_H2,0.05407678053133329,0.03287048071792372,1.6451472369811169,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V2,C_H5,0.023252977805530897,0.03287048071792372,0.7074121612359456,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V2,D_H5,0.038789347536248096,0.03287048071792372,1.1800663296991856,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V3,C_H1,0.05967047343326331,0.057269383747976216,1.0419262357676748,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V3,D_H1,0.0825704010342136,0.057269383747976216,1.4417895851224605,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V3,C_H2,0.05923420083230338,0.057269383747976216,1.0343083329300988,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V3,D_H2,0.08338399062178152,0.057269383747976216,1.4559959469570536,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V3,C_H5,0.045864494966951844,0.057269383747976216,0.8008553954201157,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H1/H2/H5 as easy as A,V3,D_H5,0.06659518591900802,0.057269383747976216,1.1628409729720788,"M1 median, mean over seeds; ratio = M6 (preregistered flag above 3)"
+4.3 H3/H4 hurt V1 more,V1,C_H3,24.97999853037704,0.3772290824684151,66.21970492550395,ratio = M6
+4.3 H3/H4 hurt V1 more,V2,C_H3,0.4016813264942116,0.03287048071792372,12.220123275385552,ratio = M6
+4.3 H3/H4 hurt V1 more,V3,C_H3,0.3471626570999584,0.057269383747976216,6.06192409242096,ratio = M6
+4.3 H3/H4 hurt V1 more,V1 / V2,C_H3,62.188597982378475,,,value = V1 error divided by V2 error
+4.3 H3/H4 hurt V1 more,V1,D_H3,23.810268310582693,0.3772290824684151,63.11885646456301,ratio = M6
+4.3 H3/H4 hurt V1 more,V2,D_H3,0.6339617863149744,0.03287048071792372,19.28666002043851,ratio = M6
+4.3 H3/H4 hurt V1 more,V3,D_H3,0.5070339879704331,0.057269383747976216,8.853491251132079,ratio = M6
+4.3 H3/H4 hurt V1 more,V1 / V2,D_H3,37.55789201267869,,,value = V1 error divided by V2 error
+4.3 H3/H4 hurt V1 more,V1,C_H4,18.564546886224058,0.3772290824684151,49.21292590896261,ratio = M6
+4.3 H3/H4 hurt V1 more,V2,C_H4,0.1331903140834708,0.03287048071792372,4.051973417317391,ratio = M6
+4.3 H3/H4 hurt V1 more,V3,C_H4,0.12481060453176054,0.057269383747976216,2.1793600064043135,ratio = M6
+4.3 H3/H4 hurt V1 more,V1 / V2,C_H4,139.38361069251326,,,value = V1 error divided by V2 error
+4.3 H3/H4 hurt V1 more,V1,D_H4,15.518865654863362,0.3772290824684151,41.1391018776044,ratio = M6
+4.3 H3/H4 hurt V1 more,V2,D_H4,0.19233914382833137,0.03287048071792372,5.85142473208346,ratio = M6
+4.3 H3/H4 hurt V1 more,V3,D_H4,0.1699041666457188,0.057269383747976216,2.9667538836005525,ratio = M6
+4.3 H3/H4 hurt V1 more,V1 / V2,D_H4,80.68490555783293,,,value = V1 error divided by V2 error
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,A M1_median,26.48 / 0.3772 / 0.03287 / 0.05727,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,B1 M1_median,24.15 / 0.2804 / 0.02515 / 0.04443,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,B2 M1_median,43.27 / 0.571 / 0.05417 / 0.08268,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,C_H3 M1_median,167.9 / 24.98 / 0.4017 / 0.3472,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,C_H6 M1_median,1.072e+04 / 6896 / 164.1 / 86.22,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,A M2_median,16.31 / 0.1921 / 0.01709 / 0.03473,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,B1 M2_median,15.05 / 0.1444 / 0.01396 / 0.02687,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,B2 M2_median,36.21 / 0.3764 / 0.03241 / 0.05693,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,C_H3 M2_median,57.03 / 10.49 / 0.1594 / 0.1527,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,C_H6 M2_median,7826 / 5844 / 87.96 / 31.04,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,A M3_median,28.18 / 4.234 / 0.07868 / 0.1133,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,B1 M3_median,21.93 / 2.468 / 0.04948 / 0.08015,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,B2 M3_median,50.05 / 4.65 / 0.1166 / 0.1528,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,C_H3 M3_median,40.72 / 15.83 / 0.3417 / 0.3401,,,holds=True
+4.4 ranking V2/V3 < V1 < V0,V0/V1/V2/V3,C_H6 M3_median,379.2 / 738.9 / 60.66 / 13.7,,,holds=False
+4.5 cases below 0.5%,V2 full s0,A plate 3 load 0,0.11090432024455837,,,true peak 14.1959 mm
+4.5 cases below 0.5%,V2 full s0,C_H3 plate 10 load 1,0.42036918709385934,,,true peak 1.2740 mm
+4.5 cases below 0.5%,V2 full s0,C_H6 plate 20 load 2,186.83729277650062,,,true peak 0.0033 mm
+4.5 cases below 0.5%,V2 full s0,D_H4 plate 5 load 3,0.38421288718496416,,,true peak 3.4640 mm
+4.5 cases below 0.5%,V2 full s0,D_H5 plate 40 load 4,0.02610479242599078,,,true peak 5.4832 mm
