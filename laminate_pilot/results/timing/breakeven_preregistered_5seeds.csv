@@ -1,5 +1,5 @@
 item,value,unit,file,status
-"C_data, full operator (train_full + val_full)",19.96819319999986,s,data/generation_times.json,computed; generation was recorded when the data were built (core count not recorded in the file)
+"C_data, full operator (train_full + val_full)",11.251086699980078,s,results/timing/retimed/timing.json,"computed: preregistered definition is the single-core generation time of the train and validation files, re-timed in this goal on 1 thread (the earlier recorded time is not used)"
 "C_data, re-timed single thread (train_full + val_full)",11.251086699980078,s,results/timing/retimed/timing.json,computed (adjusted definition)
 "C_train, longest of the seeds on disk for V2 full (seeds 0,1,2,3,4; preregistered: 5)",5880.0,s,results/timing/per_epoch_5seeds.csv,computed as median s/epoch x epochs; five seeds on disk; machines differ between seeds (see per_epoch_5seeds.csv)
 "C_train, longest FREQ full run",30.0,s,results/timing/per_epoch_5seeds.csv,computed

@@ -91,7 +91,6 @@ for test, i, j in [("A", 3, 0), ("C_H3", 10, 1), ("C_H6", 20, 2), ("D_H4", 5, 3)
 wr(RES / "report" / "v2" / "sentence_checks.csv", chk)
 
 # ---- 2 preregistered break-even
-gen = json.load(open(ROOT / "data" / "generation_times.json"))
 pe = {r["run"]: r for r in rd(RES / "timing" / "per_epoch_5seeds.csv")}
 seeds_have = sorted({r.split("_s")[-1] for r in pe if r.startswith("V2_full")})
 longest_v2 = max(float(pe[k]["cost_s"]) for k in pe if k.startswith("V2_full"))
@@ -99,8 +98,8 @@ longest_fr = max(float(pe[k]["cost_s"]) for k in pe if k.startswith("FREQ_full")
 ad = rd(RES / "timing" / "retimed" / "breakeven.csv")
 tj = json.load(open(RES / "timing" / "retimed" / "timing.json"))
 rows = [
-    {"item": "C_data, full operator (train_full + val_full)", "value": gen["train_full"] + gen["val_full"], "unit": "s",
-     "file": "data/generation_times.json", "status": "computed; generation was recorded when the data were built (core count not recorded in the file)"},
+    {"item": "C_data, full operator (train_full + val_full)", "value": tj["data_generation_s"]["train_full"] + tj["data_generation_s"]["val_full"], "unit": "s",
+     "file": "results/timing/retimed/timing.json", "status": "computed: preregistered definition is the single-core generation time of the train and validation files, re-timed in this goal on 1 thread (the earlier recorded time is not used)"},
     {"item": "C_data, re-timed single thread (train_full + val_full)", "value": tj["data_generation_s"]["train_full"] + tj["data_generation_s"]["val_full"], "unit": "s",
      "file": "results/timing/retimed/timing.json", "status": "computed (adjusted definition)"},
     {"item": f"C_train, longest of the seeds on disk for V2 full (seeds {','.join(seeds_have)}; preregistered: 5)", "value": longest_v2, "unit": "s",

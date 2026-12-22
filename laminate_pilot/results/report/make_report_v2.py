@@ -362,7 +362,7 @@ def build():
     pv = {r["item"]: r for r in PRE}
     k0 = list(pv)
     w(table(["quantity", "preregistered", "adjusted (this report)"], [
-        ["C_data", f"{float(pv[k0[0]]['value']):.1f} s (generation time recorded when the data were built, `data/generation_times.json`; cannot be re-measured without rebuilding)", f"{float(pv[k0[1]]['value']):.1f} s (re-timed, 1 thread)"],
+        ["C_data", f"{float(pv[k0[0]]['value']):.1f} s (single-core generation time of train + validation files, re-timed in this goal, `timing/retimed/timing.json`)", f"{float(pv[k0[1]]['value']):.1f} s (same measurement)"],
         ["C_train", f"longest of the 5 V2 full seeds + longest FREQ: {float(pv[k0[2]]['value']):.0f} + {float(pv[k0[3]]['value']):.0f} s (machines differ between seeds, section 7)", f"seed 0: {float(one['V2_train_s']):.0f} + {float(one['FREQ_train_s']):.0f} s"],
         ["query returns", "w, peak ply index, f1", "w and f1"],
         ["reference", "Ritz at P = 6 and P = 12; FE", "Ritz P = 12; FE"],

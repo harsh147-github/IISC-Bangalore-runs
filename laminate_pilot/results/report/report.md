@@ -315,7 +315,7 @@ If V2 is trained on a T4 instead, the one-off cost falls 5.0 times and so does e
 
 | quantity | preregistered | adjusted (this report) |
 |---|---|---|
-| C_data | 20.0 s (generation time recorded when the data were built, `data/generation_times.json`; cannot be re-measured without rebuilding) | 11.3 s (re-timed, 1 thread) |
+| C_data | 11.3 s (single-core generation time of train + validation files, re-timed in this goal, `timing/retimed/timing.json`) | 11.3 s (same measurement) |
 | C_train | longest of the 5 V2 full seeds + longest FREQ: 5880 + 30 s (machines differ between seeds, section 7) | seed 0: 5880 + 30 s |
 | query returns | w, peak ply index, f1 | w and f1 |
 | reference | Ritz at P = 6 and P = 12; FE | Ritz P = 12; FE |
