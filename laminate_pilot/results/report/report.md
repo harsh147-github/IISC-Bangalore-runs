@@ -6,10 +6,10 @@
 
 - **The design question is answered on this plate.** The lightest feasible lay-up is 14 plies at the primary load level, rising to 20 plies at full load. Every model except V0 and V0 tuned found the true ply count in 100 of 100 searches, and in 96 of 100 returned a lay-up with the same worst deflection as the true best one. (`all_seeds_5/design_runs.csv`, `design_verification.csv`)
 - **The best operator (V2) is very accurate on familiar kinds of load.** On unseen lay-ups its median deflection error is 0.033% (V1 0.38%, V0 26%). (`all_seeds_5/summary_fields.csv`)
-- **All models fail on fine-wavelength loads (H6).** Median relative error is 164% for V2. The true deflection there is tiny (median peak 0.0026 mm), so the typical absolute error is 0.0035 mm, but the worst case reaches 0.83 mm, close to the 1.06 mm limit. (`report/absolute_errors.csv`)
+- **All models fail on fine-wavelength loads (H6).** Median relative error is 164% for V2. The true deflection there is tiny (median peak 0.0026 mm), so the typical absolute error is 0.0039 mm, but the worst case reaches 1.08 mm, above the 1.06 mm deflection limit. (`report/v2/absolute_errors_5seeds.csv`)
 - **Do not trust it on a lay-up region it never saw.** The hold-out V2 calls 17% of failing near-limit plates safe; the full V2 does so for 0.20%. (`all_seeds_5/summary_decisions.csv`)
-- **On this rectangular plate the operator does not beat Ritz one plate at a time** (2.46 ms against 1.72 ms), because Ritz only covers simple geometries and is extremely cheap there, while the operator's advantage would be that it can learn from any solver (not tested here).
-- **It does pay back against FE**, after 13,594 plate queries, and against Ritz only if queries are batched, after 3,324,920. One design search at the primary load level used 20,912 plate queries. (`timing/breakeven.csv`, `all_seeds_5/design_runs.csv`)
+- **On this rectangular plate the operator does not beat Ritz one plate at a time** (2.55 ms against 1.21 ms), because Ritz only covers simple geometries and is extremely cheap there, while the operator's advantage would be that it can learn from any solver (not tested here).
+- **It does pay back against FE**, after 16,346 plate queries, and against Ritz only if queries are batched, after 3,754,279. One design search at the primary load level used 20,912 plate queries. (`timing/retimed/breakeven.csv`, `all_seeds_5/design_runs.csv`)
 - **Five seeds** are used throughout (preregistered number). V0 tuned (lr 1e-4 cosine to 1e-5) reaches 9.9% median error on A against 26.5% untuned, still far behind V1 (0.38%). (`all_seeds_5/summary_fields.csv`, `all_seeds_5/tune_choice.json`)
 - **A residual or ensemble flag can catch most wrong "safe" calls of the hold-out model,** at the price of flagging many correct ones (section 5b). (`uncertainty/flags_summary.csv`)
 - **The 90 Hz frequency floor decides nothing:** no lay-up that meets the deflection limit is below it. (`report/floor_check.csv`)
@@ -82,22 +82,22 @@ Mean ± sample standard deviation over seeds; reference is Ritz P = 12. Source: 
 
 **What it shows.** H1, H2 and H5 are about as easy as test A for V1, V2 and V3: the ratio of their median error to the test A error (preregistered M6; flag above 3) is 0.61 to 1.65 over C and D (`report/v2/sentence_checks.csv`). H3 (narrow patches) and H4 (line strips) raise the error of every model: M6 ratio 41 to 66 for V1, 4.1 to 19.3 for V2 and 2.2 to 8.9 for V3, so only V1 is far past the flag of 3 in relative terms; V1's median error is 38 to 139 times V2's (`report/v2/sentence_checks.csv`). H6 breaks everything. **Why it matters:** V2 and V3 generalise across loads because the load enters through an exact projection, not because they learned it. **Weakness:** on H6 the reference itself differs from a P = 20 solution by 9% (C) and 13% (D), so even a perfect operator trained on P = 12 would be inaccurate there (`all_seeds_5/solver_truncation_floor.csv`). The operator's error is much larger than that floor.
 
-**H3 and H6 in absolute terms** (V2 full, seed 0; `report/absolute_errors.csv`):
+**H3 and H6 in absolute terms** (V2 full; median over 5 seeds of each seed's median error, and the worst over 5 seeds; `report/v2/absolute_errors_5seeds.csv`):
 
 | test | median true peak (mm) | median largest error (mm) | worst error (mm) |
 |---|---|---|---|
-| C_H1 | 3.8684 | 0.0013 | 0.318 |
-| C_H2 | 1.2915 | 0.0004 | 0.111 |
-| C_H3 | 0.0758 | 0.0003 | 0.034 |
-| C_H4 | 0.2132 | 0.0003 | 0.080 |
-| C_H5 | 1.6098 | 0.0005 | 0.084 |
-| C_H6 | 0.0026 | 0.0035 | 0.512 |
-| D_H1 | 6.5240 | 0.0035 | 2.769 |
-| D_H2 | 2.2226 | 0.0012 | 1.082 |
-| D_H3 | 0.1164 | 0.0007 | 0.176 |
-| D_H4 | 0.3761 | 0.0008 | 0.249 |
-| D_H5 | 3.1431 | 0.0013 | 0.905 |
-| D_H6 | 0.0042 | 0.0101 | 0.830 |
+| C_H1 | 3.8684 | 0.0016 | 0.411 |
+| C_H2 | 1.2915 | 0.0005 | 0.167 |
+| C_H3 | 0.0758 | 0.0003 | 0.045 |
+| C_H4 | 0.2132 | 0.0003 | 0.120 |
+| C_H5 | 1.6098 | 0.0005 | 0.105 |
+| C_H6 | 0.0026 | 0.0039 | 0.657 |
+| D_H1 | 6.5240 | 0.0041 | 4.009 |
+| D_H2 | 2.2226 | 0.0014 | 1.515 |
+| D_H3 | 0.1164 | 0.0008 | 0.214 |
+| D_H4 | 0.3761 | 0.0009 | 0.365 |
+| D_H5 | 3.1431 | 0.0016 | 1.416 |
+| D_H6 | 0.0042 | 0.0101 | 1.077 |
 
 ### 4.4 Version comparison
 
@@ -210,7 +210,7 @@ Median deflection error on test A: V0 26.5% (untuned), V0t 9.9%, V1 0.38%, V2 0.
 
 ## 5. Design verification
 
-The exhaustive sweep gives the true answer at each load level λ (scale of the 17 random design loads). Source: `report/true_optima.json`.
+The exhaustive sweep gives the true answer at each load level λ (scale of the 17 random design loads). Source: `report/figures_5seeds/true_optima_recomputed.json`.
 
 | λ | lightest plies | mass (kg) | best half-stack, outer first | worst w (mm) | f1 (Hz) |
 |---|---|---|---|---|---|
@@ -219,9 +219,9 @@ The exhaustive sweep gives the true answer at each load level λ (scale of the 1
 | 0.75 | 18 | 0.450 | 90 45 -45 45 -45 -45 45 45 -45 | 0.8414 | 156.2 |
 | 1.0 | 20 | 0.500 | 45 90 -45 45 -45 90 -45 -45 90 -45 | 0.8179 | 173.1 |
 
-![Operator-found lay-up against the true lightest one, mean over seeds (source: all_seeds_5/design_verification.csv, report/true_optima.json).](figures_5seeds/design_result.png)
+![Operator-found lay-up against the true lightest one, mean over seeds (source: all_seeds_5/design_verification.csv, report/figures_5seeds/true_optima_recomputed.json).](figures_5seeds/design_result.png)
 
-*Operator-found lay-up against the true lightest one, mean over seeds (source: all_seeds_5/design_verification.csv, report/true_optima.json).*
+*Operator-found lay-up against the true lightest one, mean over seeds (source: all_seeds_5/design_verification.csv, report/figures_5seeds/true_optima_recomputed.json).*
 
 | model | searches with the true ply count | mean Ritz re-checks |
 |---|---|---|
@@ -285,19 +285,19 @@ Analysis only; no model was trained. The 2,000 near-limit plates of section 4.6 
 
 ## 6. Break-even
 
-One *plate query* is one lay-up against 20 loads: deflection fields and first frequency (ply stresses left out for all methods). The same 200 test A plates were used for all methods. Source: `timing/timing_per_plate.csv`, `breakeven.csv`, `per_epoch_5seeds.csv`, `timing.json`.
+One *plate query* is one lay-up against 20 loads: deflection fields and first frequency (ply stresses left out for all methods). The same 200 test A plates were used for all methods. Source: `timing/retimed/timing_per_plate.csv`, `timing/retimed/breakeven.csv`, `timing/per_epoch_5seeds.csv`, `timing/retimed/timing.json` (re-timed in this goal by `timing/timing_5seeds.py`).
 
 | method | mode | median time per plate (ms) |
 |---|---|---|
-| FE | one plate at a time | 438.358 |
-| Ritz | one plate at a time | 1.717 |
-| V2 operator | one plate at a time | 2.464 |
-| V2 operator | batch of 200 | 0.456 |
-| Ritz | batch of 200 | 2.238 |
+| FE | one plate at a time | 364.789 |
+| Ritz | one plate at a time | 1.205 |
+| V2 operator | one plate at a time | 2.549 |
+| V2 operator | batch of 200 | 0.424 |
+| Ritz | batch of 200 | 2.001 |
 
 | one-off cost | seconds |
 |---|---|
-| data generation (train + validation), laptop, 1 thread | 15.4 |
+| data generation (train + validation), laptop, 1 thread | 11.3 |
 | V2 training, laptop: 19.6 s/epoch x 300 | 5,880 |
 | FREQ training, laptop | 30 |
 | (V2 training on a T4 instead: 3.8 s/epoch x 300) | 1,140 |
@@ -306,29 +306,29 @@ One *plate query* is one lay-up against 20 loads: deflection fields and first fr
 
 | training | one-off cost (s) | vs FE, single | vs Ritz, single | vs FE, batched | vs Ritz, batched |
 |---|---|---|---|---|---|
-| all on laptop | 5,925 | 13,594 | never | 13,531 | 3,324,920 |
-| V2 training on a T4 instead | 1,185 | 2,720 | never | 2,707 | 665,176 |
+| all on laptop | 5,921 | 16,346 | never | 16,251 | 3,754,279 |
+| V2 training on a T4 instead | 1,181 | 3,261 | never | 3,242 | 748,954 |
 
-If V2 is trained on a T4 instead, the one-off cost falls about five times and so does every finite break-even count (second row); query times stay those of the laptop.
+If V2 is trained on a T4 instead, the one-off cost falls 5.0 times and so does every finite break-even count (second row); query times stay those of the laptop.
 
-**Break-even as preregistered, next to the adjusted definition used above** (`timing/breakeven_preregistered_5seeds.csv`, `timing/breakeven.csv`):
+**Break-even as preregistered, next to the adjusted definition used above** (`timing/breakeven_preregistered_5seeds.csv`, `timing/retimed/breakeven.csv`):
 
 | quantity | preregistered | adjusted (this report) |
 |---|---|---|
-| C_data | 20.0 s (generation time on file, `generation_times.json`) | 15.4 s (re-timed, 1 thread) |
+| C_data | 20.0 s (generation time recorded when the data were built, `data/generation_times.json`; cannot be re-measured without rebuilding) | 11.3 s (re-timed, 1 thread) |
 | C_train | longest of the 5 V2 full seeds + longest FREQ: 5880 + 30 s (machines differ between seeds, section 7) | seed 0: 5880 + 30 s |
 | query returns | w, peak ply index, f1 | w and f1 |
 | reference | Ritz at P = 6 and P = 12; FE | Ritz P = 12; FE |
 | c_ref, c_op | not measured with the ply index; P = 6 not measured | measured (table above) |
-| N* | not computable: needs c_op and c_ref with the ply index, and R1 at P = 6; not estimated | 13,594 against FE, never against Ritz (single plate) |
+| N* | not computable: needs c_op and c_ref with the ply index, and R1 at P = 6; not estimated | 16,346 against FE, never against Ritz (single plate) |
 
-![Cumulative cost against number of queries (source: timing/breakeven.csv).](figures_5seeds/breakeven.png)
+![Cumulative cost against number of queries (source: timing/retimed/breakeven.csv).](figures_5seeds/breakeven.png)
 
-*Cumulative cost against number of queries (source: timing/breakeven.csv).*
+*Cumulative cost against number of queries (source: timing/retimed/breakeven.csv).*
 
-**Operator against Ritz, plainly:** one plate at a time it is slower (2.46 ms against 1.72 ms) and never pays back.
+**Operator against Ritz, plainly:** one plate at a time it is slower (2.55 ms against 1.21 ms) and never pays back.
 
-**Why.** Ritz on a rectangle is a single 144 x 144 solve. V2 spends its time predicting a 144 x 144 matrix, which costs about as much. Batching shares that work (0.46 ms per plate against 2.24 ms for batched Ritz). Ritz only covers simple geometries, whereas an operator can learn from any solver, so the fair comparison for a complex part is against FE (438 ms per plate here). That case was **not tested**: V2 is itself built on the Ritz basis, so another geometry would need a different trunk and would likely lose some of this accuracy.
+**Why.** Ritz on a rectangle is a single 144 x 144 solve. V2 spends its time predicting a 144 x 144 matrix, which costs about as much. Batching shares that work (0.42 ms per plate against 2.00 ms for batched Ritz). Ritz only covers simple geometries, whereas an operator can learn from any solver, so the fair comparison for a complex part is against FE (365 ms per plate here). That case was **not tested**: V2 is itself built on the Ritz basis, so another geometry would need a different trunk and would likely lose some of this accuracy.
 
 **Weaknesses.** FE used a fine 64 x 32 mesh; a coarser mesh would be faster and move the FE break-even up. Training ran on 8 threads, queries on 1. Times are medians on one laptop.
 

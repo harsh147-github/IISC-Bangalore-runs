@@ -45,13 +45,19 @@ verify = read(ALL / "design_verification.csv")
 floor = {r["test"]: r for r in read(ALL / "solver_truncation_floor.csv")}
 breaks = read(ALL / "breaking_points.csv")
 per_epoch = {r["run"]: r for r in read(TIM / "per_epoch_5seeds.csv")}
-timing = read(TIM / "timing_per_plate.csv")
-even = read(TIM / "breakeven.csv")
-tmeta = js(TIM / "timing.json")
+timing = read(TIM / "retimed" / "timing_per_plate.csv")
+even = read(TIM / "retimed" / "breakeven.csv")
+tmeta = js(TIM / "retimed" / "timing.json")
 truth = js(RES / "truth.json")
-optima = js(REP / "true_optima.json")
+optima = js(REP / "figures_5seeds" / "true_optima_recomputed.json")
 floor90 = read(REP / "floor_check.csv")
-absolute = {r["test"]: r for r in read(REP / "absolute_errors.csv")}
+_ab = read(V2D / "absolute_errors_5seeds.csv")
+absolute = {}
+for _t in dict.fromkeys(r["test"] for r in _ab):
+    _r = [r for r in _ab if r["test"] == _t]
+    absolute[_t] = {"test": _t, "median_true_peak_mm": _r[0]["median_true_peak_mm"],
+                    "median_max_abs_error_mm": str(float(np.median([float(r["median_max_abs_error_mm"]) for r in _r]))),
+                    "largest_abs_error_mm": str(max(float(r["largest_abs_error_mm"]) for r in _r))}
 SC = read(V2D / "sentence_checks.csv")
 WH = [float(r["w_over_h"]) for r in read(V2D / "wh_ratios.csv")]
 PRE = read(TIM / "breakeven_preregistered_5seeds.csv")
@@ -180,10 +186,10 @@ def build():
     w("## 1. Summary of findings\n")
     w(f"""- **The design question is answered on this plate.** The lightest feasible lay-up is {truth['optimum']['plies']} plies at the primary load level, rising to {optima['1.0']['plies']} plies at full load. Every model except V0 and V0 tuned found the true ply count in {hit} of {len(good)} searches, and in {same} of {n_same} returned a lay-up with the same worst deflection as the true best one. (`all_seeds_5/design_runs.csv`, `design_verification.csv`)
 - **The best operator (V2) is very accurate on familiar kinds of load.** On unseen lay-ups its median deflection error is {val('V2','full','A'):.3f}% (V1 {val('V1','full','A'):.2f}%, V0 {val('V0','full','A'):.0f}%). (`all_seeds_5/summary_fields.csv`)
-- **All models fail on fine-wavelength loads (H6).** Median relative error is {val('V2','full','C_H6'):.0f}% for V2. The true deflection there is tiny (median peak {float(absolute['C_H6']['median_true_peak_mm']):.4f} mm), so the typical absolute error is {float(absolute['C_H6']['median_max_abs_error_mm']):.4f} mm, but the worst case reaches {max(float(absolute[k]['largest_abs_error_mm']) for k in ('C_H6','D_H6')):.2f} mm, close to the 1.06 mm limit. (`report/absolute_errors.csv`)
+- **All models fail on fine-wavelength loads (H6).** Median relative error is {val('V2','full','C_H6'):.0f}% for V2. The true deflection there is tiny (median peak {float(absolute['C_H6']['median_true_peak_mm']):.4f} mm), so the typical absolute error is {float(absolute['C_H6']['median_max_abs_error_mm']):.4f} mm, but the worst case reaches {max(float(absolute[k]['largest_abs_error_mm']) for k in ('C_H6','D_H6')):.2f} mm, {'above' if max(float(absolute[k]['largest_abs_error_mm']) for k in ('C_H6','D_H6')) > 1.06 else 'below'} the 1.06 mm deflection limit. (`report/v2/absolute_errors_5seeds.csv`)
 - **Do not trust it on a lay-up region it never saw.** The hold-out V2 calls {100*float(get(dec,'V2','hold','false_feasible')['mean']):.0f}% of failing near-limit plates safe; the full V2 does so for {100*float(get(dec,'V2','full','false_feasible')['mean']):.2f}%. (`all_seeds_5/summary_decisions.csv`)
 - **On this rectangular plate the operator does not beat Ritz one plate at a time** ({single_op:.2f} ms against {single_ritz:.2f} ms), because Ritz only covers simple geometries and is extremely cheap there, while the operator's advantage would be that it can learn from any solver (not tested here).
-- **It does pay back against FE**, after {nfe} plate queries, and against Ritz only if queries are batched, after {nritz}. One design search at the primary load level used {int(q25['plates_scored']):,} plate queries. (`timing/breakeven.csv`, `all_seeds_5/design_runs.csv`)
+- **It does pay back against FE**, after {nfe} plate queries, and against Ritz only if queries are batched, after {nritz}. One design search at the primary load level used {int(q25['plates_scored']):,} plate queries. (`timing/retimed/breakeven.csv`, `all_seeds_5/design_runs.csv`)
 - **Five seeds** are used throughout (preregistered number). V0 tuned ({TUNE_TXT}) reaches {val('V0t','full','A'):.1f}% median error on A against {val('V0','full','A'):.1f}% untuned, still far behind V1 ({val('V1','full','A'):.2f}%). (`all_seeds_5/summary_fields.csv`, `all_seeds_5/tune_choice.json`)
 - **A residual or ensemble flag can catch most wrong "safe" calls of the hold-out model,** at the price of flagging many correct ones (section 5b). (`uncertainty/flags_summary.csv`)
 - **The 90 Hz frequency floor decides nothing:** no lay-up that meets the deflection limit is below it. (`report/floor_check.csv`)
@@ -235,7 +241,7 @@ def build():
     w(fig("errors_by_test_set.png", "Median deflection error per model and test set; whiskers are the seed range (source: all_seeds_5/metrics_fields.csv)."))
     w(f"""**What it shows.** {S1} {S2} H6 breaks everything. **Why it matters:** V2 and V3 generalise across loads because the load enters through an exact projection, not because they learned it. **Weakness:** on H6 the reference itself differs from a P = 20 solution by {100*float(floor['C_H6']['M1_median']):.0f}% (C) and {100*float(floor['D_H6']['M1_median']):.0f}% (D), so even a perfect operator trained on P = 12 would be inaccurate there (`all_seeds_5/solver_truncation_floor.csv`). The operator's error is much larger than that floor.
 
-**H3 and H6 in absolute terms** (V2 full, seed 0; `report/absolute_errors.csv`):
+**H3 and H6 in absolute terms** (V2 full; median over 5 seeds of each seed's median error, and the worst over 5 seeds; `report/v2/absolute_errors_5seeds.csv`):
 """)
     w(table(["test", "median true peak (mm)", "median largest error (mm)", "worst error (mm)"],
             [[t, f"{float(r['median_true_peak_mm']):.4f}", f"{float(r['median_max_abs_error_mm']):.4f}",
@@ -285,11 +291,11 @@ def build():
     w(table(["test", "V0 untuned (%)", "V0t tuned (%)"], [[t, cell(get(fields, "V0", "full", "M1_median", test=t, ref_P="12")), cell(get(fields, "V0t", "full", "M1_median", test=t, ref_P="12"))] for t in ("A", "B1", "B2", "C_H3", "C_H6")]))
     w(f"Median deflection error on test A: V0 {val('V0','full','A'):.1f}% (untuned), V0t {val('V0t','full','A'):.1f}%, V1 {val('V1','full','A'):.2f}%, V2 {val('V2','full','A'):.3f}%. Source: `all_seeds_5/summary_fields.csv`. The V0t seed-0 run is the one that was used to choose, so its validation loss is optimistic; its test numbers are not used for the choice.\n")
     w("## 5. Design verification\n")
-    w("The exhaustive sweep gives the true answer at each load level λ (scale of the 17 random design loads). Source: `report/true_optima.json`.\n")
+    w("The exhaustive sweep gives the true answer at each load level λ (scale of the 17 random design loads). Source: `report/figures_5seeds/true_optima_recomputed.json`.\n")
     w(table(["λ", "lightest plies", "mass (kg)", "best half-stack, outer first", "worst w (mm)", "f1 (Hz)"],
             [[l, o["plies"], f"{o['mass_kg']:.3f}", o["half_stack"], f"{o['w_mm']:.4f}", f"{o['f1_Hz']:.1f}"]
              for l, o in optima.items()]))
-    w(fig("design_result.png", "Operator-found lay-up against the true lightest one, mean over seeds (source: all_seeds_5/design_verification.csv, report/true_optima.json)."))
+    w(fig("design_result.png", "Operator-found lay-up against the true lightest one, mean over seeds (source: all_seeds_5/design_verification.csv, report/figures_5seeds/true_optima_recomputed.json)."))
     rows = []
     for v, o in MODELS:
         run = "D1" if o == "full" else "D2"
@@ -340,7 +346,7 @@ def build():
     w(f"""**What it shows.** For the hold-out V2, rule A alone catches {_fh['A ensemble']['wrong_safe_caught']} of {_fh['A ensemble']['wrong_safe_calls']} wrong safe calls ({float(_fh['A ensemble']['caught_pct']):.0f}%) and flags {_fh['A ensemble']['correct_flagged_needlessly']} correct passes; rule B catches {_fh['B physics residual']['wrong_safe_caught']} ({float(_fh['B physics residual']['caught_pct']):.0f}%) but flags {_fh['B physics residual']['correct_flagged_needlessly']} correct passes ({float(_fh['B physics residual']['needless_pct']):.0f}%); together they catch {_fh['A or B']['wrong_safe_caught']} ({float(_fh['A or B']['caught_pct']):.0f}%). For the full V2 there is {_ff['A ensemble']['wrong_safe_calls']} wrong safe call in 2,000 and both rules catch it. **Why it matters:** a residual check needs no reference solve, only the stiffness matrix, so it can run on a new design before anyone trusts it. **Weakness:** the residual threshold is the 95th percentile on test A by construction, so rule B flags about 5% of ordinary plates and many more outside the training region ({float(_fh['B physics residual']['needless_pct']):.0f}% of correct passes for the hold-out); the 95th-percentile threshold is itself a relative residual of {float(_ff['B physics residual']['residual_threshold_p95_testA']):.2f} (V2 full) and {float(_fh['B physics residual']['residual_threshold_p95_testA']):.2f} (V2 hold), so the residual works as a flag, not as a calibrated error estimate. Rule A needs five trained models.
 """)
     w("## 6. Break-even\n")
-    w("One *plate query* is one lay-up against 20 loads: deflection fields and first frequency (ply stresses left out for all methods). The same 200 test A plates were used for all methods. Source: `timing/timing_per_plate.csv`, `breakeven.csv`, `per_epoch_5seeds.csv`, `timing.json`.\n")
+    w("One *plate query* is one lay-up against 20 loads: deflection fields and first frequency (ply stresses left out for all methods). The same 200 test A plates were used for all methods. Source: `timing/retimed/timing_per_plate.csv`, `timing/retimed/breakeven.csv`, `timing/per_epoch_5seeds.csv`, `timing/retimed/timing.json` (re-timed in this goal by `timing/timing_5seeds.py`).\n")
     w(table(["method", "mode", "median time per plate (ms)"],
             [[r["method"], r["mode"], f"{1e3*float(r['median_s']):.3f}"] for r in timing]))
     one = be_rows("all on laptop", "batch of 200", "FE")
@@ -351,18 +357,18 @@ def build():
         [f"(V2 training on a T4 instead: {tmeta['t4_V2_s_per_epoch']} s/epoch x 300)", f"{300*tmeta['t4_V2_s_per_epoch']:,.0f}"]]))
     w("**Queries needed to pay back:**\n")
     w(breakeven_table())
-    w(f"If V2 is trained on a T4 instead, the one-off cost falls about five times and so does every finite break-even count (second row); query times stay those of the laptop.\n")
-    w("**Break-even as preregistered, next to the adjusted definition used above** (`timing/breakeven_preregistered_5seeds.csv`, `timing/breakeven.csv`):\n")
+    w(f"If V2 is trained on a T4 instead, the one-off cost falls {float(be_rows('all on laptop','batch of 200','FE')['one_off_s'])/float(be_rows('V2 training on a T4 instead','batch of 200','FE')['one_off_s']):.1f} times and so does every finite break-even count (second row); query times stay those of the laptop.\n")
+    w("**Break-even as preregistered, next to the adjusted definition used above** (`timing/breakeven_preregistered_5seeds.csv`, `timing/retimed/breakeven.csv`):\n")
     pv = {r["item"]: r for r in PRE}
     k0 = list(pv)
     w(table(["quantity", "preregistered", "adjusted (this report)"], [
-        ["C_data", f"{float(pv[k0[0]]['value']):.1f} s (generation time on file, `generation_times.json`)", f"{float(pv[k0[1]]['value']):.1f} s (re-timed, 1 thread)"],
+        ["C_data", f"{float(pv[k0[0]]['value']):.1f} s (generation time recorded when the data were built, `data/generation_times.json`; cannot be re-measured without rebuilding)", f"{float(pv[k0[1]]['value']):.1f} s (re-timed, 1 thread)"],
         ["C_train", f"longest of the 5 V2 full seeds + longest FREQ: {float(pv[k0[2]]['value']):.0f} + {float(pv[k0[3]]['value']):.0f} s (machines differ between seeds, section 7)", f"seed 0: {float(one['V2_train_s']):.0f} + {float(one['FREQ_train_s']):.0f} s"],
         ["query returns", "w, peak ply index, f1", "w and f1"],
         ["reference", "Ritz at P = 6 and P = 12; FE", "Ritz P = 12; FE"],
         ["c_ref, c_op", "not measured with the ply index; P = 6 not measured", "measured (table above)"],
-        ["N*", pv[k0[-1]]["value"] + ": " + pv[k0[-1]]["status"], "13,594 against FE, never against Ritz (single plate)"]]))
-    w(fig("breakeven.png", "Cumulative cost against number of queries (source: timing/breakeven.csv)."))
+        ["N*", pv[k0[-1]]["value"] + ": " + pv[k0[-1]]["status"], f"{nstar(be_rows('all on laptop', 'one plate at a time', 'FE'))} against FE, {nstar(be_rows('all on laptop', 'one plate at a time', 'Ritz'))} against Ritz (single plate)"]]))
+    w(fig("breakeven.png", "Cumulative cost against number of queries (source: timing/retimed/breakeven.csv)."))
     w(f"""**Operator against Ritz, plainly:** one plate at a time it is slower ({single_op:.2f} ms against {single_ritz:.2f} ms) and never pays back.
 
 **Why.** Ritz on a rectangle is a single 144 x 144 solve. V2 spends its time predicting a 144 x 144 matrix, which costs about as much. Batching shares that work ({batch_op:.2f} ms per plate against {batch_ritz:.2f} ms for batched Ritz). Ritz only covers simple geometries, whereas an operator can learn from any solver, so the fair comparison for a complex part is against FE ({fe_ms:.0f} ms per plate here). That case was **not tested**: V2 is itself built on the Ritz basis, so another geometry would need a different trunk and would likely lose some of this accuracy.

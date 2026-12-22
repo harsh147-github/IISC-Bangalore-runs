@@ -220,7 +220,7 @@ def design_figure(best):
 
 
 def breakeven_figure():
-    even = read(TIM / "breakeven.csv")
+    even = read(TIM / "retimed" / "breakeven.csv")
     lap = [r for r in even if r["scenario"] == "all on laptop"]
     t4 = [r for r in even if r["scenario"] != "all on laptop"]
     fig, ax = plt.subplots(1, 2, figsize=(12, 5), constrained_layout=True, sharey=True)

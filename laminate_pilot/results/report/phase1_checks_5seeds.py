@@ -96,19 +96,20 @@ pe = {r["run"]: r for r in rd(RES / "timing" / "per_epoch_5seeds.csv")}
 seeds_have = sorted({r.split("_s")[-1] for r in pe if r.startswith("V2_full")})
 longest_v2 = max(float(pe[k]["cost_s"]) for k in pe if k.startswith("V2_full"))
 longest_fr = max(float(pe[k]["cost_s"]) for k in pe if k.startswith("FREQ_full"))
-ad = rd(RES / "timing" / "breakeven.csv")
+ad = rd(RES / "timing" / "retimed" / "breakeven.csv")
+tj = json.load(open(RES / "timing" / "retimed" / "timing.json"))
 rows = [
     {"item": "C_data, full operator (train_full + val_full)", "value": gen["train_full"] + gen["val_full"], "unit": "s",
      "file": "data/generation_times.json", "status": "computed; generation was recorded when the data were built (core count not recorded in the file)"},
-    {"item": "C_data, re-timed single thread (train_full + val_full)", "value": 15.427860699997836, "unit": "s",
-     "file": "results/timing/timing.json", "status": "computed (adjusted definition)"},
+    {"item": "C_data, re-timed single thread (train_full + val_full)", "value": tj["data_generation_s"]["train_full"] + tj["data_generation_s"]["val_full"], "unit": "s",
+     "file": "results/timing/retimed/timing.json", "status": "computed (adjusted definition)"},
     {"item": f"C_train, longest of the seeds on disk for V2 full (seeds {','.join(seeds_have)}; preregistered: 5)", "value": longest_v2, "unit": "s",
      "file": "results/timing/per_epoch_5seeds.csv", "status": "computed as median s/epoch x epochs; five seeds on disk; machines differ between seeds (see per_epoch_5seeds.csv)"},
     {"item": "C_train, longest FREQ full run", "value": longest_fr, "unit": "s", "file": "results/timing/per_epoch_5seeds.csv", "status": "computed"},
     {"item": "c_op, query returning w, peak ply index and f1", "value": "", "unit": "s", "file": "", "status": "NOT MEASURED: only w and f1 were timed"},
     {"item": "c_ref R1 (Ritz) at P = 12 with peak ply index", "value": "", "unit": "s", "file": "", "status": "NOT MEASURED: stress recovery was excluded from the Ritz timing"},
     {"item": "c_ref R1 (Ritz) at P = 6", "value": "", "unit": "s", "file": "", "status": "NOT MEASURED: only P = 12 was timed"},
-    {"item": "c_ref R2 (FE), preregistered omits stress recovery", "value": float(ad[0]["c_ref_s"]), "unit": "s", "file": "results/timing/timing_per_plate.csv",
+    {"item": "c_ref R2 (FE), preregistered omits stress recovery", "value": float(ad[0]["c_ref_s"]), "unit": "s", "file": "results/timing/retimed/timing_per_plate.csv",
      "status": "available (FE 64x32, w and f1)"},
     {"item": "N* preregistered", "value": "not computable", "unit": "plate queries", "file": "",
      "status": "needs c_op and c_ref with the ply index, and R1 at P = 6; not estimated"},
